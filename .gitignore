@@ -1,0 +1,9 @@
+node_modules/
+.env*
+.vercel/
+tests/testkey
+tests/__pycache__/
+public/admin.js
+public/*.woff2
+public/*-license.txt
+public/*-sm.webp
