@@ -16,7 +16,7 @@ function track(){
  }
 }
 addEventListener('scroll',track,{passive:true});track();
-if($('#copy'))$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(b.dataset.mail);b.textContent='Email disalin ✓'}catch{b.textContent=b.dataset.mail}};
+if($('#copy'))$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(b.dataset.mail);b.textContent='Email disalin ✓'}catch{b.textContent='Gagal menyalin. Coba lagi.'}};
 if($('.stage'))floaters($('.stage'));
 if($('.signal'))import('./signal.js').then(({animateSignal})=>animateSignal($('.signal')));
 players(document);

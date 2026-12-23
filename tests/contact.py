@@ -5,6 +5,8 @@ with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('CHROME_PATH'),args=['--no-sandbox'])
  p=start(b)
  login(p);p.click('[data-v=settings]')
+ if os.environ.get('STUDIO_INITIAL_CONTACT_EMAIL'):
+  assert p.input_value('[data-path=email]')==os.environ['STUDIO_INITIAL_CONTACT_EMAIL']
  for key,val in [('whatsapp','620000000000'),('email','hello@example.org')]:
   p.fill('[data-path='+key+']',val)
  p.click('#save');p.wait_for_selector('#dirty:empty',state='attached')
