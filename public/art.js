@@ -15,7 +15,7 @@ export function floaters(stage,preview=false){
   travel=paused||vh<390||!items.length?0:Math.min(840,innerHeight*(mobile.matches?.55:.88));
   scene.toggleAttribute('data-pinned',!!travel);scene.style.setProperty('--pin-top',(bar-from)+'px');scene.style.setProperty('--travel',travel+'px');
   stage.classList.toggle('paused',paused);document.documentElement.classList.toggle('motion-paused',paused);
-  motion.querySelector('path').setAttribute('d',paused?'M7 4l12 8-12 8z':'M8 5v14m8-14v14');motion.ariaLabel=paused?'Putar animasi':'Jeda animasi';
+  motion.querySelector('path').setAttribute('d',paused?'M7 4l12 8-12 8z':'M8 5v14m8-14v14');motion.ariaLabel=document.documentElement.lang==='en'?(paused?'Play animation':'Pause animation'):(paused?'Putar animasi':'Jeda animasi');
   next.hidden=!items.length;
   scroll()
  }

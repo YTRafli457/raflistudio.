@@ -28,13 +28,13 @@ export function tile(w,d){
  const src=cover(w);
  return `<a class="tile" data-cat="${w.category}" data-sub="${w.sub}" data-tags="${e(JSON.stringify(w.tags))}" data-year="${e(w.year)}" data-words="${e([w.title,w.desc,...w.tags].join(' '))}" href="/works/${w.id}">
  <div class="pic">${src?`<img ${thumbnail(src,'(max-width:740px) 89vw, 40vw')} alt="${e(w.title)}" loading="lazy" >`:`<strong>${glyph(d.categories.find(c=>c.id===w.category)?.icon)}</strong>`}</div>
- <div class="headline"><div><span class="kind">${category(w,d)}</span><strong>${e(w.title)}</strong></div><span class="go">→</span></div></a>`
+ <div class="headline"><div><span class="kind">${category(w,d)}</span><strong data-en="${e(w.titleEn)}">${e(w.title)}</strong></div><span class="go">→</span></div></a>`
 }
 export function objectStyle(o){
  return `left:${o.x}%;top:${o.y}%;width:${o.size}%;--angle:${o.angle}deg;opacity:${o.opacity/100};z-index:${o.z};--dist:${o.float}px;--speed:${o.speed}s`
 }
 export const object=(o,i)=>`<div class="prop ${o.mobile?'':'no-mobile'} ${o.desktop?'':'no-desktop'}" data-i="${i}" data-depth="${o.depth}" style="${objectStyle(o)};--i:${i}" ${o.hidden?'hidden':''}><div><img ${thumbnail(o.src,o.size<35?'(max-width:740px) 32vw, 18vw':'(max-width:740px) 75vw, 36vw')} alt="${e(o.label)}" draggable="false" fetchpriority="${i===0?'high':'auto'}"></div></div>`;
-function medium(m,i,w){
+export function medium(m,i,w){
  const title=e(m.label||w.title),src=e(m.src);
  if(m.type==='image')return `<button class="photo" aria-label="Perbesar ${title}"><img src="${src}" alt="${title}" loading="${i?'lazy':'eager'}"></button>`;
  if(m.type==='audio')return `<div class="sound">${w.cover?`<img src="${e(w.cover)}" alt="">`:''}<div><b>${title}</b><div class="track"><button type="button" aria-label="Putar" class="play circle">▶</button><div class="wave"><canvas width="1000" height="100"></canvas><input aria-label="Posisi audio" type="range" min="0" max="1000" value="0"></div></div><div class="time"><output>0:00 / –:––</output><label>Volume <input aria-label="Volume audio" type="range" min="0" max="1" step=".05" value="1"></label></div><audio preload="metadata" controls src="${src}"></audio></div></div>`;
@@ -49,9 +49,9 @@ function medium(m,i,w){
 }
 export function detail(w,d){
  return `<article class="project">
- <div class="eyebrow">${category(w,d)}</div><h1>${e(w.title)}</h1>
+ <div class="eyebrow">${category(w,d)}</div><h1 data-en="${e(w.titleEn)}">${e(w.title)}</h1>
  ${w.tags.length?`<div class="chips">${w.tags.map(t=>`<a href="/works?tag=${encodeURIComponent(t)}">${e(t)}</a>`).join('')}</div>`:''}
- ${w.desc?`<p class="lead">${e(w.desc)}</p>`:''}
+ ${w.desc?`<p class="lead" data-en="${e(w.descEn)}">${e(w.desc)}</p>`:''}
  ${w.cover&&!w.media.some(m=>['image','video','audio'].includes(m.type))?`<img src="${e(w.cover)}" alt="${e(w.title)}">`:''}
  <div class="media">${w.media.map((m,i)=>`<figure>${medium(m,i,w)}${m.label&&['image','video'].includes(m.type)?`<figcaption>${e(m.label)}</figcaption>`:''}</figure>`).join('')}</div>
  ${Object.entries(details).map(([k,label])=>w[k]?`<div class="fact"><b>${label}</b><p>${e(w[k])}</p></div>`:'').join('')}

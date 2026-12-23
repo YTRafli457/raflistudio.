@@ -5,7 +5,7 @@ import {logos} from './public/logos.js';
 import {e,opt,object,objectStyle,category,social,detail} from './public/view.js';
 import {players} from './public/player.js';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
-const tabs={home:'Ringkasan',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',reviews:'Testimoni',hero:'Visual hero',about:'About Me',settings:'Pengaturan'};
+const tabs={home:'Ringkasan',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Demo & bahasa',reviews:'Testimoni',hero:'Visual hero',about:'About Me',settings:'Pengaturan'};
 const states={draft:'Draf',published:'Publik',hidden:'Disembunyikan'};
 const mime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav','audio/ogg':'ogg','video/mp4':'mp4','video/webm':'webm'};
 const uid=()=>crypto.randomUUID().replaceAll('-','');
@@ -101,6 +101,7 @@ function home(){
  return `<div class="metrics">${Object.entries({'Total karya':d.works.length,'Kategori':d.categories.length,'Tayang':pub.length,'Draf':d.works.filter(w=>w.status==='draft').length,'Pilihan tayang':pub.filter(w=>w.featured).length,'Akun sosial':d.links.length}).map(([name,n])=>`<div><strong>${n}</strong>${name}</div>`).join('')}</div>
  <div class="row">${btn('new','+ Tambah karya','','primary')}${btn('tab','Kelola kategori','cats')}${btn('tab','Ganti visual','hero')}</div>
  <div class="row"><b>Status proyek</b> ${d.availability==='hidden'?'Disembunyikan':e(availability[d.availability])} ${btn('tab','Ubah status','settings')}</div>
+ <h3>Statistik pengunjung</h3><div id="visits" role="status">Memuat statistik…</div>
  <section class="storage"  aria-label="Penyimpanan">
  <div class="quotahead"><h3>Penyimpanan</h3><button type="button" id="refreshUsage">Perbarui</button></div>
  <div id="usage"></div><small id="usageTime" role="status"></small></section>
@@ -133,6 +134,7 @@ function project(){
  ${select(p+'.status','Status',states)}${check(p+'.featured','★ Karya pilihan di beranda')}</div>
  ${c?.hidden||c?.subs.some(s=>s.id===w.sub&&s.hidden)?'<p class="warn">Kategori disembunyikan. Aktifkan agar karya publik bisa tampil.</p>':''}
  ${text(p+'.desc','Deskripsi','textarea')}
+ <details><summary>English</summary>${text(p+'.titleEn','Judul (EN)')}${text(p+'.descEn','Deskripsi (EN)','textarea')}</details>
  <label>Tag, pisahkan dengan koma<input id="tags" value="${e(w.tags.join(', '))}"></label>
  <div class="row tags">${d.tags.map((t,i)=>btn('tag',t,i,w.tags.includes(t)?'active':'')).join('')}</div>
  ${fileBox(p+'.cover','Sampul karya')}
@@ -166,6 +168,34 @@ function socials(){
 function card(a){return social({...a,url:safe(a.url)?a.url:'#'})}
 function about(){
  return fileBox('portrait','Foto profil')+visibility('portrait')+Object.entries(fields).map(([k,v],i)=>`<div class="pane">${text(k,v,i>1?'textarea':'text',k==='name')}${k!=='name'&&k!=='intro'?visibility(k):''}</div>`).join('')
+}
+function audioBox(path){
+ const src=get(path);
+ return `<div class="row">${src?`<audio style="max-width:100%" controls preload="none" src="${e(src)}"></audio>`:''}
+ <label class="upload">Unggah audio<input type="file" accept="audio/*" data-upload="${path}"></label>${btn('pick','Pustaka',path)}${src?btn('clear','Lepas',path):''}</div>`
+}
+function extras(){
+ return `<h3>Demo suara</h3><p>Gunakan rekaman pendek milikmu. Centang hanya sampel yang siap tampil di beranda.</p>
+ ${btn('demo','+ Tambah demo','','primary')}
+ ${d.demos.map((a,i)=>{
+ const k='demos.'+i;
+ return `<div class="pane">${text(k+'.title','Nama demo','text',true,'maxlength="80"')}${audioBox(k+'.audio')}${check(k+'.live','Tampilkan di beranda')}${move('demos',i)}</div>`
+ }).join('')}
+ <h3>Kejutan lima klik</h3><p>Klik logo di beranda lima kali. Gambar dan suara yang diaktifkan dapat diakses publik.</p>
+ ${check('egg.enabled','Aktifkan kejutan')}${fileBox('egg.image','Gambar meme (bawaan stiker senyum)')}${audioBox('egg.audio')}
+ <h3>English</h3><p>Isi terjemahan profil bila perlu. Terjemahan karya ada di editor masing-masing karya.</p>
+ ${text('bioEn','Perkenalan singkat (EN)','textarea')}${text('aboutEn','About Me (EN)','textarea')}`
+}
+async function visits(){
+ const el=$('#visits');if(!el)return;
+ try{
+  const {days}=await api(null,'/api/visits');
+  const total=(n,k)=>days.slice(0,n).reduce((a,b)=>a+b[k],0);
+  const week=days.slice(0,7).reverse(),peak=Math.max(1,...week.map(d=>d.visits));
+  el.innerHTML=`<div class="metrics">${[[1,'Hari ini'],[7,'7 hari'],[30,'30 hari']].map(([n,l])=>`<div>${l}<strong>${fmt(total(n,'visits'))}</strong>kunjungan<br>${fmt(total(n,'views'))} tampilan</div>`).join('')}</div>
+  <div class="week">${week.map(d=>`<div><b>${fmt(d.visits)}</b><i style="height:${Math.round(65*d.visits/peak)}px"></i>${d.date.slice(8)}/${d.date.slice(5,7)}</div>`).join('')}</div>
+  <p>Kunjungan per hari (WIB). Sesi baru setelah 30 menit tanpa membuka halaman di tab ini. Angka perkiraan sejak fitur aktif, tanpa sesi admin.</p>`
+ }catch{el.textContent='Statistik belum tersedia. Coba lagi nanti.'}
 }
 function reviews(){
  return `<p>Gunakan ulasan asli dengan izin pemberi ulasan. Hanya entri yang dicentang untuk tayang dan sudah disimpan yang muncul di beranda.</p>
@@ -229,7 +259,7 @@ async function loadLibrary(path){
   }while(cursor);
   if(!path&&tab!=='library')return;
   entries.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
-  files=entries.filter(f=>!path||path.endsWith('.media')||f.type==='image'&&(!path.startsWith('objects.')||/\.(webp|png|jpg)$/.test(f.id)));
+  files=entries.filter(f=>path.endsWith('.audio')?f.type==='audio':!path||path.endsWith('.media')||f.type==='image'&&(!path.startsWith('objects.')||/\.(webp|png|jpg)$/.test(f.id)));
   area.innerHTML=`${path?btn('close','Tutup'):'<label class="upload">Unggah file<input type="file" multiple data-upload="library" accept="image/*,audio/*,video/*"></label>'}
   ${warning?`<p role="alert">${e(warning)}</p>`:''}<p>${files.length} file · ${(files.reduce((s,f)=>s+f.size,0)/1048576).toFixed(2)} MB. File yang dipakai, termasuk di draf, tidak dapat dihapus.</p>
   <div class="lib">${files.map((f,i)=>`<div class="pane">${sample(f)}<small>${e(f.id.slice(0,8))} · ${e(f.id.split('.').pop().toUpperCase())} · ${Math.ceil(f.size/1024).toLocaleString('id-ID')} KB</small>
@@ -240,8 +270,8 @@ function render(){
  $('#tabs').innerHTML=Object.entries(tabs).map(([id,label])=>btn('tab',label,id,tab===id?'active':'')).join('');
  $('#heading').textContent=tabs[tab];
  $('.savebar').hidden=tab==='home'||tab==='library';
- $('#panel').innerHTML=({home,works:editing<0?worklist:project,cats,hero,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
- if(tab==='home'){$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}
+ $('#panel').innerHTML=({home,works:editing<0?worklist:project,cats,hero,extras,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
+ if(tab==='home'){visits();$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}
  if(tab==='library')loadLibrary('');
  if(tab==='works'&&editing<0)search();
  if(tab==='hero')drag()
@@ -277,7 +307,7 @@ async function uploadCloud(id,file){
 }
 async function uploadFiles(path,input){
  for(const f of Array.from(input.files)){
-  if(!Object.hasOwn(mime,f.type)||(!path.endsWith('.media')&&path!=='library'&&!f.type.startsWith('image/'))||(path.startsWith('objects.')&&!['image/png','image/webp'].includes(f.type)))throw Error('Format file tidak sesuai.');
+  if(!Object.hasOwn(mime,f.type)||(path.endsWith('.audio')?!f.type.startsWith('audio/'):!path.endsWith('.media')&&path!=='library'&&!f.type.startsWith('image/'))||(path.startsWith('objects.')&&!['image/png','image/webp'].includes(f.type)))throw Error('Format file tidak sesuai.');
   if(!f.size||f.size>60*1024*1024)throw Error('File kosong atau lebih dari 60 MB.');
   const id='cl-'+uid()+'.'+mime[f.type];
   note('Mengunggah '+f.name+'…');
@@ -351,6 +381,7 @@ document.addEventListener('click',event=>{
   case 'first':d.works.unshift(...d.works.splice(i,1));break;
   case 'link':d.works[editing].media.push({type:'link',src:'',label:''});break;
   case 'tag':{const w=d.works[editing],t=d.tags[i];w.tags=w.tags.includes(t)?w.tags.filter(x=>x!==t):[...w.tags,t];break}
+  case 'demo':d.demos.unshift({id:uid(),title:'',audio:'',live:false});break;
   case 'review':d.testimonials.unshift({id:uid(),name:'',role:'',quote:'',published:false});break;
   case 'network':d.links.unshift({title:'',url:'',icon:'instagram',user:'',count:'',hidden:false});break;
   case 'cat':index=d.categories.push({id:uid(),name:'',hidden:false,icon:'creative',subs:[]})-1;break;

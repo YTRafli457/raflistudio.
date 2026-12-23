@@ -1,0 +1,19 @@
+#intro{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .first-look #intro{display:flex;position:fixed;inset:0;z-index:200;pointer-events:none;background:radial-gradient(ellipse at center,var(--halo),transparent 48%),var(--bg);align-items:center;justify-content:center;flex-direction:column;gap:24px;animation:lift .32s .83s ease both}
+ #intro svg{width:84px;height:84px;stroke:none;fill:#0d1009;filter:drop-shadow(0 0 28px #aaff4933)}
+ #intro rect{fill:var(--lime)}#intro b{font:14px Plex;letter-spacing:4px}
+ @keyframes lift{from{opacity:1}to{opacity:0;visibility:hidden}}
+ #egg[open] img{animation:pop .65s cubic-bezier(.18,1.6,.45,1) both}
+ @keyframes pop{from{transform:rotate(-28deg) scale(.12)}to{transform:rotate(5deg)}}
+}
+.language{color:var(--ink);font:14px Plex;min-width:36px;min-height:40px}
+@media(max-width:460px){.bar .logo{font-size:clamp(15px,4.9vw,21px);letter-spacing:-.055em;max-width:51%}.logo img{width:26px;height:26px;margin-right:6px}.tools{gap:5px}.tools .circle{width:35px;height:35px}}
+.demo .chips{display:flex;gap:9px;flex-wrap:wrap;margin:26px 0 16px}
+.demo .chips button{border:1px solid var(--line);border-radius:99px;padding:9px 17px;font-size:14px}
+.demo .chips button[aria-pressed=true]{background:var(--lime);color:#121b11}
+.demo .sound{background:linear-gradient(120deg,var(--halo),transparent),var(--surface)}
+#egg{position:fixed;margin:auto;inset:0;width:min(90vw,460px);padding:28px;border-radius:28px;text-align:center;background:var(--surface);border:1px solid var(--line);color:var(--text)}
+#egg::backdrop{background:#030704cc;backdrop-filter:blur(10px)}
+#egg button{margin-left:auto}#egg img{display:block;margin:0 auto 26px;max-width:90%;max-height:35vh;width:240px;object-fit:contain}
+#egg p{margin:16px 0;color:var(--muted)}#egg audio{max-width:100%}

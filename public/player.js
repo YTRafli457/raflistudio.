@@ -4,7 +4,7 @@ export function players(root){
  for(const m of media)m.onplay=()=>media.forEach(a=>{if(a!==m)a.pause()});
  for(const box of root.querySelectorAll('.sound')){
   const get=k=>box.querySelector(k),audio=get('audio'),play=get('.play'),bar=get('.wave input'),canvas=get('canvas');
-  audio.controls=false;
+  const en=document.documentElement.lang==='en';audio.controls=false;
   function tick(){
    get('output').textContent=time(audio.currentTime)+' / '+time(audio.duration);
    bar.value=audio.duration?audio.currentTime/audio.duration*1000:0;
@@ -30,9 +30,9 @@ export function players(root){
     }
    }catch{canvas.hidden=true}finally{context?.close()}
   }
-  play.onclick=async()=>{if(!audio.paused)return audio.pause();try{await audio.play();draw()}catch{get('output').textContent='Audio gagal dimuat.'}};
-  audio.addEventListener('play',()=>{play.textContent='II';play.ariaLabel='Jeda'});
-  audio.onpause=()=>{play.textContent='▶';play.ariaLabel='Putar'};
+  play.onclick=async()=>{if(!audio.paused)return audio.pause();try{await audio.play();draw()}catch{get('output').textContent=en?'Audio unavailable.':'Audio gagal dimuat.'}};
+  audio.addEventListener('play',()=>{play.textContent='II';play.ariaLabel=en?'Pause':'Jeda'});
+  audio.onpause=()=>{play.textContent='▶';play.ariaLabel=en?'Play':'Putar'};
   audio.ontimeupdate=audio.ondurationchange=tick;
   bar.oninput=()=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*bar.value/1000};
   get('.time input').oninput=e=>audio.volume=Number(e.target.value);

@@ -42,16 +42,16 @@ globalThis.fetch=async(url,init={})=>{
   return new Response(buf,{headers:{etag:'W/"v'+version+'"','content-type':'application/json','content-length':buf.length}})
  }
  if(method==='PUT'){ console.log('keys',Array.from(new URL(url).searchParams.keys()));
-  assert.equal(path,'portfolio/studio-v2.json');
+  assert(['portfolio/studio-v2.json','portfolio/visits-v1.json'].includes(path));
   const guard=new Headers(init.headers).get('x-if-match');
   if(records[path]&&guard!==info(path).etag)return Response.json({error:{code:'precondition_failed',message:'Stale'}},{status:412});
-  records['portfolio/studio-v2.json']=Buffer.from(await new Response(init.body).arrayBuffer());version++;
-  return Response.json(info('portfolio/studio-v2.json'))
+  records[path]=Buffer.from(await new Response(init.body).arrayBuffer());if(!path.includes('visits'))version++;
+  return Response.json(info(path))
  }
  if(method==='POST'&&path.includes('delete'))return Response.json({});
  console.error(method,path);throw Error('unmocked')
 };
-const fn={};for(const n of ['media','site','library','page','upload'])fn[n]=(await import('../api/'+n+'.js')).default;
+const fn={};for(const n of ['visits','media','site','library','page','upload'])fn[n]=(await import('../api/'+n+'.js')).default;
 const headers=JSON.parse(fs.readFileSync('vercel.json')).headers[0].headers;
 http.createServer(async(req,res)=>{
  try{

@@ -2,7 +2,7 @@ import {logos} from '../public/logos.js';
 import {read,visible} from '../lib/core.js';
 import {missingPage} from '../lib/missing.js';
 import {fields,availability} from '../public/model.js';
-import {e,external,cover,object,social,glyph,tile,detail,lightbox,opt} from '../public/view.js';
+import {e,external,cover,medium,object,social,glyph,tile,detail,lightbox,opt} from '../public/view.js';
 const base='https://raflistudio.vercel.app';
 const nav=(path,name,page)=>`<a href="${path}" ${page===path?'class="active" aria-current="page"':''}>${name}</a>`;
 const contact=d=>!d.hidden.includes('contact')&&(d.links.length||d.email||d.whatsapp);
@@ -50,22 +50,39 @@ function testimonials(d){
  <div class="quotes">${d.testimonials.map(t=>`<figure><blockquote>${e(t.quote)}</blockquote>
  <figcaption><b>${e(t.name)}</b>${t.role?`<span>${e(t.role)}</span>`:''}</figcaption></figure>`).join('')}</div></section>`
 }
+function demo(d){
+ if(!d.demos.length)return '';
+ return `<section class="block border reveal demo" id="demo"><h2>Demo <em>suara.</em></h2>
+ <div class="chips">${d.demos.map((a,i)=>`<button aria-pressed="${i===0}" data-take="${i}">${e(a.title)}</button>`).join('')}</div>
+ ${d.demos.map((a,i)=>`<div data-recording="${i}" ${i?'hidden':''}>${medium({type:'audio',src:a.audio,label:a.title},0,{})}</div>`).join('')}</section>`
+}
+function surprise(d){
+ if(!d.egg)return '';
+ return `<dialog id="egg" aria-labelledby="eggtitle"><button class="circle" aria-label="Tutup">×</button>
+ <img alt="Meme" data-image="${e(d.egg.image||'/smile.svg')}">
+ <h2 id="eggtitle">Kok nemu<em> sih?</em></h2><p>Lima klik. Resmi jadi detektif studio.</p>
+ ${d.egg.audio?`<audio preload="none" controls src="${e(d.egg.audio)}"></audio>`:''}</dialog>`
+}
+const intro=`<div id="intro" aria-hidden="true"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12"/>
+ <path d="M5 20H9V28H5Z M13 13H17V35H13Z M21 7H25V41H21Z M29 13H33V35H29Z M37 20H41V28H37Z">
+ <animate attributeName="d" dur=".75s" fill="freeze" values="M5 20 9 20 9 28 5 28Z M13 13 17 13 17 35 13 35Z M21 7 25 7 25 41 21 41Z M29 13 33 13 33 35 29 35Z M37 20 41 20 41 28 37 28Z;M5 16 9 16 9 32 5 32Z M13 9 17 9 17 39 13 39Z M21 15 25 15 25 33 21 33Z M29 8 33 8 33 40 29 40Z M37 15 41 15 41 33 37 33Z;M14 12 21 12 12 34 5 34Z M14 12 30 12 27 19 12 19Z M21 22 28 22 23 34 16 34Z M21 22 32 22 29 29 19 29Z M37 12 44 12 35 34 28 34Z"/>
+ </path></svg><b>RAFLI STUDIO</b></div>`;
 function home(d){
  const has=d.objects.length,selected=d.works.filter(w=>w.featured);
  const parts=d.title.split(' '),last=parts.length>1?parts.pop():'',first=parts.shift();
  return `<div class="scene"><section class="hero wrap ${has?'':'solo'}">
  <div class="words">${d.tagline?`<div class="eyebrow"><svg class="signal" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M1.2 9V15M6.6 5V19M12 1V23M17.4 5.5V18.5M22.8 9V15"/></svg>${e(d.tagline)}</div>`:''}
  <h1><span>${e(first)}</span>${last?`<span>${e(parts.join(' '))} <em>${e(last)}</em></span>`:''}</h1>
- <p id="bio">${e(d.bio)}</p>${statusBadge(d)}<div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div></div>
+ <p id="bio" data-en="${e(d.bioEn)}">${e(d.bio)}</p>${statusBadge(d)}<div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div></div>
  ${has?`<div class="stage" aria-label="Objek kreatif"><div class="aura"></div><div class="board">${d.objects.map(object).join('')}</div>
  <div class="art-controls"><button id="motion" aria-label="Jeda animasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button><button id="shape" title="Ganti fokus visual"><span id="shapeName">${e(d.objects[0].label)}</span><span class="next">→</span></button></div></div>`:''}</section></div>
- <div class="wrap" id="karya">${!d.hidden.includes('selected')&&selected.length?`<section class="block border reveal"><div class="sectiontitle"><h2>Selected <em>Works.</em></h2><a href="/works">View All Works ↗</a></div><div class="cards selected">${selected.map(w=>tile(w,d)).join('')}</div></section>`:''}
+ <div class="wrap" id="karya">${demo(d)}${!d.hidden.includes('selected')&&selected.length?`<section class="block border reveal"><div class="sectiontitle"><h2>Selected <em>Works.</em></h2><a href="/works">View All Works ↗</a></div><div class="cards selected">${selected.map(w=>tile(w,d)).join('')}</div></section>`:''}
  ${!d.hidden.includes('explore')&&d.categories.length?`<section class="block border reveal"><h2>Eksplorasi <em>bidang.</em></h2><div class="browse">${d.categories.map(c=>`<a href="/works?cat=${c.id}"><span>${glyph(c.icon)}</span>${e(c.name)} <small>${d.works.filter(w=>w.category===c.id).length} karya ↗</small></a>`).join('')}</div></section>`:''}</div>`
 }
 function about(d){
  return `<div class="wrap block profile"><div class="eyebrow">${e(d.intro||'About Me')}</div><h1>${e(d.name||d.header)}</h1>
  <div class="profilebody">${d.portrait?`<img src="${e(d.portrait)}" alt="${e(d.name)}">`:''}
- <div>${d.about?`<p class="lead">${e(d.about)}</p>`:''}
+ <div>${d.about?`<p class="lead" data-en="${e(d.aboutEn)}">${e(d.about)}</p>`:''}
  ${Object.entries(fields).slice(3).map(([k,name])=>d[k]?`<section class="fact reveal"><h3>${name}</h3><p>${e(d[k])}</p></section>`:'').join('')}
  <div class="actions"><a class="btn" href="/works">Lihat karya ↗</a>${contact(d)?'<a href="#kontak">Hubungi aku ↓</a>':''}</div></div></div></div>`
 }
@@ -114,10 +131,10 @@ export default async function handler(req,res){
  <title>${e(title)}</title><meta name="description" content="${e(desc)}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><meta property="og:site_name" content="${e(d.brand)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}"><meta property="og:image" content="${e(base+image)}"><meta name="twitter:card" content="summary_large_image">
  <link rel="icon" href="${e(d.favicon||'/icon.svg')}"><link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>
- <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><script type="module" src="/site.js"></script></head>
- <body id="atas"><a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img src="/icon.svg" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
+ <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><script type="module" src="/site.js"></script></head>
+ <body id="atas">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img src="/icon.svg" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
  <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
- <div class="tools"><button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
+ <div class="tools"><button class="language" type="button" aria-label="Switch to English">EN</button><button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
  <main id="main">${project?single(d,project):page==='about'?about(d):page==='works'?works(d):home(d)+testimonials(d)}</main>${end(d)}</body></html>`;
 
  res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)

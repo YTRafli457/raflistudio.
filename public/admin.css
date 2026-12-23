@@ -46,3 +46,7 @@ html{scroll-behavior:auto}.manage{padding:36px 0 70px}.panel,.pane,.asset,.metri
 .quota small{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
 .quota.warning{--tone:#ffcf6a}.quota.critical{--tone:#ff9786}
 [data-theme=light] .quota.warning{--tone:#815208}[data-theme=light] .quota.critical{--tone:#a72715}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font:12px Plex,monospace;color:var(--muted)}
+.week div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+.week i{width:80%;background:var(--ink);border-radius:6px;min-height:2px}.week b{color:var(--text)}
+@media(max-width:450px){.week{font-size:10px}}

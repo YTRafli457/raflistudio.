@@ -1,3 +1,5 @@
+import {en} from './language.js';
+import './extras.js';
 import {players} from './player.js';
 import {floaters} from './art.js';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
@@ -16,7 +18,7 @@ function track(){
  }
 }
 addEventListener('scroll',track,{passive:true});track();
-if($('#copy'))$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(b.dataset.mail);b.textContent='Email disalin ✓'}catch{b.textContent='Gagal menyalin. Coba lagi.'}};
+if($('#copy'))$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(b.dataset.mail);b.textContent=en?'Email copied ✓':'Email disalin ✓'}catch{b.textContent=en?'Copy failed. Please retry.':'Gagal menyalin. Coba lagi.'}};
 if($('.stage'))floaters($('.stage'));
 if($('.signal'))import('./signal.js').then(({animateSignal})=>animateSignal($('.signal')));
 players(document);
@@ -42,7 +44,7 @@ if($('#gallery')){
   const list=cards.filter(c=>(!cat||c.dataset.cat===cat)&&(!sub.value||c.dataset.sub===sub.value)&&(!tag.value||JSON.parse(c.dataset.tags).includes(tag.value))&&(c.dataset.words+' '+c.textContent).toLowerCase().includes(q.value.trim().toLowerCase()));
   if(sort.value==='az')list.sort((a,b)=>a.querySelector('.headline strong').textContent.localeCompare(b.querySelector('.headline strong').textContent,'id'));
   else if(sort.value)list.sort((a,b)=>((+a.dataset.year||0)-(+b.dataset.year||0))*(sort.value==='old'?1:-1));
-  gallery.replaceChildren(...list);$('#count').textContent=list.length+' karya';$('#empty').hidden=!!list.length;
+  gallery.replaceChildren(...list);$('#count').textContent=list.length+(en?(list.length===1?' project':' projects'):' karya');$('#empty').hidden=!!list.length;
   if(animate)list.slice(0,12).forEach(enter);
   const p=new URLSearchParams();
   for(const [k,v] of Object.entries({cat,sub:sub.value,q:q.value,sort:sort.value,tag:tag.value}))if(v)p.set(k,v);
@@ -69,16 +71,16 @@ if(letter){
  letter.onsubmit=event=>{
   event.preventDefault();
   if(!brief.value.trim()){
-   brief.setCustomValidity('Tulis pesanmu dulu.');brief.reportValidity();return
+   brief.setCustomValidity(en?'Please enter your message.':'Tulis pesanmu dulu.');brief.reportValidity();return
   }
   const via=(event.submitter||letter.querySelector('button')).dataset;
   const name=$('#sender').value.trim(),reply=$('#reply').value.trim();
-  const message=['Halo Rafli, aku '+name+'.','',brief.value.trim()];
-  if(reply)message.push('','Email untuk balasan: '+reply);
+  const message=[(en?'Hi Rafli, I’m ':'Halo Rafli, aku ')+name+'.','',brief.value.trim()];
+  if(reply)message.push('',(en?'Reply to: ':'Email untuk balasan: ')+reply);
   const body=encodeURIComponent(message.join('\r\n'));
   if(via.web)location.assign('https://web.whatsapp.com/send?phone='+via.web+'&text='+body);
   else if(via.wa)location.assign('https://wa.me/'+via.wa+'?text='+body);
-  else location.href='mailto:'+via.email+'?subject='+encodeURIComponent('Kolaborasi dengan '+name)+'&body='+body
+  else location.href='mailto:'+via.email+'?subject='+encodeURIComponent((en?'Collaboration with ':'Kolaborasi dengan ')+name)+'&body='+body
  };
  $('#direct').hidden=true;
  letter.hidden=false
