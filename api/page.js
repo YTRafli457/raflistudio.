@@ -27,8 +27,9 @@ function inquiry(d){
  ${mail?`<button class="btn" type="submit" data-email="${e(mail)}">${envelope} Email ${icon('M5 19L19 5M6 5h13v13')}</button>`:''}
  </div>
  <small>Pesan akan terbuka di aplikasi${wa&&mail?' pilihanmu':wa?' WhatsApp':' email'}. Periksa dulu, lalu tekan Kirim di sana.</small>
+ ${wa?`<button class="webchat" type="submit" data-web="${e(wa)}">Buka langsung di WhatsApp Web ↗</button>`:''}
  </form>
- <div id="direct" class="actions">${wa?`<a class="btn" ${external} href="https://wa.me/${e(wa)}">WhatsApp ↗</a>`:''}${mail?`<a class="btn" href="mailto:${e(mail)}">Email ↗</a>`:''}</div>
+ <div id="direct" class="actions">${wa?`<a class="btn" href="https://wa.me/${e(wa)}">WhatsApp ↗</a>`:''}${mail?`<a class="btn" href="mailto:${e(mail)}">Email ↗</a>`:''}</div>
  </section>`
 }
 function end(d){

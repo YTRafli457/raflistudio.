@@ -76,7 +76,8 @@ if(letter){
   const message=['Halo Rafli, aku '+name+'.','',brief.value.trim()];
   if(reply)message.push('','Email untuk balasan: '+reply);
   const body=encodeURIComponent(message.join('\r\n'));
-  if(via.wa)window.open('https://wa.me/'+via.wa+'?text='+body,'_blank','noopener,noreferrer');
+  if(via.web)location.assign('https://web.whatsapp.com/send?phone='+via.web+'&text='+body);
+  else if(via.wa)location.assign('https://wa.me/'+via.wa+'?text='+body);
   else location.href='mailto:'+via.email+'?subject='+encodeURIComponent('Kolaborasi dengan '+name)+'&body='+body
  };
  $('#direct').hidden=true;
