@@ -1,11 +1,11 @@
 import {reconcile,chooseLocal} from './lib/reconcile.js';
 
-import {fields,details,settings,sections,icons,initial,limits,publicWorks,prefix} from './public/model.js';
+import {availability,fields,details,settings,sections,icons,initial,limits,publicWorks,prefix} from './public/model.js';
 import {logos} from './public/logos.js';
 import {e,opt,object,objectStyle,category,social,detail} from './public/view.js';
 import {players} from './public/player.js';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
-const tabs={home:'Ringkasan',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',hero:'Visual hero',about:'About Me',settings:'Pengaturan'};
+const tabs={home:'Ringkasan',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',reviews:'Testimoni',hero:'Visual hero',about:'About Me',settings:'Pengaturan'};
 const states={draft:'Draf',published:'Publik',hidden:'Disembunyikan'};
 const mime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav','audio/ogg':'ogg','video/mp4':'mp4','video/webm':'webm'};
 const uid=()=>crypto.randomUUID().replaceAll('-','');
@@ -100,7 +100,8 @@ function home(){
  const pub=publicWorks(d);
  return `<div class="metrics">${Object.entries({'Total karya':d.works.length,'Kategori':d.categories.length,'Tayang':pub.length,'Draf':d.works.filter(w=>w.status==='draft').length,'Pilihan tayang':pub.filter(w=>w.featured).length,'Akun sosial':d.links.length}).map(([name,n])=>`<div><strong>${n}</strong>${name}</div>`).join('')}</div>
  <div class="row">${btn('new','+ Tambah karya','','primary')}${btn('tab','Kelola kategori','cats')}${btn('tab','Ganti visual','hero')}</div>
- <section class="storage" aria-label="Penyimpanan">
+ <div class="row"><b>Status proyek</b> ${d.availability==='hidden'?'Disembunyikan':e(availability[d.availability])} ${btn('tab','Ubah status','settings')}</div>
+ <section class="storage"  aria-label="Penyimpanan">
  <div class="quotahead"><h3>Penyimpanan</h3><button type="button" id="refreshUsage">Perbarui</button></div>
  <div id="usage"></div><small id="usageTime" role="status"></small></section>
  <p>Perubahan berlaku setelah kamu tekan Simpan. Kategori kosong atau tersembunyi tidak muncul di halaman publik. Draf hanya bisa dilihat setelah masuk ke studio.</p>
@@ -166,8 +167,20 @@ function card(a){return social({...a,url:safe(a.url)?a.url:'#'})}
 function about(){
  return fileBox('portrait','Foto profil')+visibility('portrait')+Object.entries(fields).map(([k,v],i)=>`<div class="pane">${text(k,v,i>1?'textarea':'text',k==='name')}${k!=='name'&&k!=='intro'?visibility(k):''}</div>`).join('')
 }
+function reviews(){
+ return `<p>Gunakan ulasan asli dengan izin pemberi ulasan. Hanya entri yang dicentang untuk tayang dan sudah disimpan yang muncul di beranda.</p>
+ ${btn('review','+ Tambah testimoni','','primary')}
+ ${d.testimonials.map((t,i)=>{
+ const path='testimonials.'+i;
+ return `<div class="pane">${text(path+'.name','Nama yang boleh ditampilkan','text',true,'maxlength="90"')}
+ ${text(path+'.role','Peran, organisasi, atau proyek (opsional)','text',false,'maxlength="140"')}
+ ${text(path+'.quote','Isi ulasan','textarea',true,'maxlength="1000"')}
+ ${check(path+'.published','Tampilkan di beranda')}${move('testimonials',i)}</div>`
+ }).join('')||'<p>Belum ada testimoni. Bagian ini otomatis disembunyikan dari beranda.</p>'}`
+}
 function prefs(){
- return `<div class="pane">${Object.entries(settings).map(([k,v])=>text(k,v,['bio','description'].includes(k)?'textarea':k==='email'?'email':'text',['header','brand','title'].includes(k))).join('')}</div>
+ return `<div class="pane">${select('availability','Status proyek',availability)}<p>Tampil di beranda dan bagian kontak. Pesan tetap bisa masuk saat kamu sedang sibuk.</p></div>
+ <div class="pane">${Object.entries(settings).map(([k,v])=>text(k,v,['bio','description'].includes(k)?'textarea':k==='email'?'email':'text',['header','brand','title'].includes(k))).join('')}</div>
  ${fileBox('portrait','Foto profil')}${fileBox('favicon','Favicon')}${fileBox('og','Gambar saat tautan dibagikan')}
  <h3>Bagian yang ditampilkan</h3>${Object.keys(sections).map(visibility).join('')}<p>Pilih Karya untuk menandai pilihan di beranda.</p>`
 }
@@ -227,7 +240,7 @@ function render(){
  $('#tabs').innerHTML=Object.entries(tabs).map(([id,label])=>btn('tab',label,id,tab===id?'active':'')).join('');
  $('#heading').textContent=tabs[tab];
  $('.savebar').hidden=tab==='home'||tab==='library';
- $('#panel').innerHTML=({home,works:editing<0?worklist:project,cats,hero,social:socials,about,settings:prefs,library:()=>''})[tab]();
+ $('#panel').innerHTML=({home,works:editing<0?worklist:project,cats,hero,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
  if(tab==='home'){$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}
  if(tab==='library')loadLibrary('');
  if(tab==='works'&&editing<0)search();
@@ -338,6 +351,7 @@ document.addEventListener('click',event=>{
   case 'first':d.works.unshift(...d.works.splice(i,1));break;
   case 'link':d.works[editing].media.push({type:'link',src:'',label:''});break;
   case 'tag':{const w=d.works[editing],t=d.tags[i];w.tags=w.tags.includes(t)?w.tags.filter(x=>x!==t):[...w.tags,t];break}
+  case 'review':d.testimonials.unshift({id:uid(),name:'',role:'',quote:'',published:false});break;
   case 'network':d.links.unshift({title:'',url:'',icon:'instagram',user:'',count:'',hidden:false});break;
   case 'cat':index=d.categories.push({id:uid(),name:'',hidden:false,icon:'creative',subs:[]})-1;break;
   case 'sub':d.categories[index].subs.unshift({id:uid(),name:'',hidden:false});break;

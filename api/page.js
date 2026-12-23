@@ -1,6 +1,7 @@
 import {logos} from '../public/logos.js';
 import {read,visible} from '../lib/core.js';
-import {fields} from '../public/model.js';
+import {missingPage} from '../lib/missing.js';
+import {fields,availability} from '../public/model.js';
 import {e,external,cover,object,social,glyph,tile,detail,lightbox,opt} from '../public/view.js';
 const base='https://raflistudio.vercel.app';
 const nav=(path,name,page)=>`<a href="${path}" ${page===path?'class="active" aria-current="page"':''}>${name}</a>`;
@@ -11,7 +12,7 @@ function inquiry(d){
  const icon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
  const envelope=icon('M2 5h20v14H2z M2 6l10 7 10-7');
  return `<section class="block border connect inquiry reveal" aria-labelledby="pitch">
- <div class="pitch"><h2 id="pitch">Punya ide?<br><em>Yuk, ngobrol!</em></h2>
+ <div class="pitch">${statusBadge(d)}<h2 id="pitch">Punya ide?<br><em>Yuk, ngobrol!</em></h2>
  <p>Ceritakan proyekmu, dari konsep visual sampai karakter yang butuh suara.</p>
  ${mail?`<button type="button" id="copy" data-mail="${e(mail)}">Salin email</button>`:''}</div>
  <form class="letter" id="letter" hidden>
@@ -39,13 +40,23 @@ function end(d){
  ${links?`<section class="block border reveal"><h2>Find me <em>online.</em></h2><div class="socials">${links}</div></section>`:''}</div>
  ${d.hidden.includes('foot')?'':`<footer class="wrap border"><span>© ${new Date().getFullYear()} ${e(d.footer||d.brand)} · ${e(d.brand)}</span><a href="#atas">Kembali ke atas ↑</a></footer>`}`
 }
+function statusBadge(d){
+ if(!d.availability||d.availability==='hidden')return '';
+ return `<span class="availability ${d.availability}">${e(availability[d.availability])}</span>`
+}
+function testimonials(d){
+ if(!d.testimonials.length)return '';
+ return `<section class="wrap block border reveal" id="testimoni"><h2>Kata <em>mereka.</em></h2>
+ <div class="quotes">${d.testimonials.map(t=>`<figure><blockquote>${e(t.quote)}</blockquote>
+ <figcaption><b>${e(t.name)}</b>${t.role?`<span>${e(t.role)}</span>`:''}</figcaption></figure>`).join('')}</div></section>`
+}
 function home(d){
  const has=d.objects.length,selected=d.works.filter(w=>w.featured);
  const parts=d.title.split(' '),last=parts.length>1?parts.pop():'',first=parts.shift();
  return `<div class="scene"><section class="hero wrap ${has?'':'solo'}">
  <div class="words">${d.tagline?`<div class="eyebrow"><svg class="signal" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M1.2 9V15M6.6 5V19M12 1V23M17.4 5.5V18.5M22.8 9V15"/></svg>${e(d.tagline)}</div>`:''}
  <h1><span>${e(first)}</span>${last?`<span>${e(parts.join(' '))} <em>${e(last)}</em></span>`:''}</h1>
- <p id="bio">${e(d.bio)}</p><div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div></div>
+ <p id="bio">${e(d.bio)}</p>${statusBadge(d)}<div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div></div>
  ${has?`<div class="stage" aria-label="Objek kreatif"><div class="aura"></div><div class="board">${d.objects.map(object).join('')}</div>
  <div class="art-controls"><button id="motion" aria-label="Jeda animasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button><button id="shape" title="Ganti fokus visual"><span id="shapeName">${e(d.objects[0].label)}</span><span class="next">→</span></button></div></div>`:''}</section></div>
  <div class="wrap" id="karya">${!d.hidden.includes('selected')&&selected.length?`<section class="block border reveal"><div class="sectiontitle"><h2>Selected <em>Works.</em></h2><a href="/works">View All Works ↗</a></div><div class="cards selected">${selected.map(w=>tile(w,d)).join('')}</div></section>`:''}
@@ -90,8 +101,11 @@ export default async function handler(req,res){
  const project=d.works.find(w=>page==='works/'+w.id);
  const here=page==='home'?'/':page==='about'?'/about':'/works';
  const missing=!['home','about','works'].includes(page)&&!project;
+ if(missing){
+  res.statusCode=404;res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(missingPage)
+ }
  const canonical=base+here+(project?'/'+project.id:'');
- const title=(project?.title||(page==='home'?d.meta||d.name||d.header:page==='about'?'About Me':missing?'Tidak ditemukan':'Works'))+' — '+d.brand;
+ const title=(project?.title||(page==='home'?d.meta||d.name||d.header:page==='about'?'About Me':'Works'))+' — '+d.brand;
  const desc=(project?.desc||(page==='about'?d.about:'')||d.description||d.bio).slice(0,200);
  const image=(project&&cover(project))||d.og||cover(d.works.find(w=>w.featured)||{media:[]})||d.portrait||'/camera.webp';
  const ld={'@context':'https://schema.org','@type':project?'CreativeWork':page==='about'?'ProfilePage':'WebPage',name:title,url:canonical,description:desc,image:base+image};
@@ -104,8 +118,8 @@ export default async function handler(req,res){
  <body id="atas"><a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img src="/icon.svg" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
  <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
  <div class="tools"><button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
- <main id="main">${missing?'<div class="block wrap"><h1>Karya tidak tersedia.</h1><a class="btn" href="/works">Lihat karya lain</a></div>':project?single(d,project):page==='about'?about(d):page==='works'?works(d):home(d)}</main>${end(d)}</body></html>`;
- if(missing)res.statusCode=404;
+ <main id="main">${project?single(d,project):page==='about'?about(d):page==='works'?works(d):home(d)+testimonials(d)}</main>${end(d)}</body></html>`;
+
  res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)
  }catch(err){console.error('page',err.name);res.status(503).end('Halaman belum dapat dimuat. Silakan coba lagi.')}
 }

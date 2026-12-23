@@ -13,3 +13,7 @@ import sharp from 'sharp';
 for(const [file,width] of [['camera',520],['mic',258]]){
  await sharp('public/'+file+'.webp').resize({width}).webp({quality:83}).toFile('public/'+file+'-sm.webp');
 }
+
+import {writeFileSync} from 'node:fs';
+import {missingPage} from './lib/missing.js';
+writeFileSync('public/404.html',missingPage);

@@ -20,3 +20,5 @@ export const limits={x:[0,100],y:[0,100],size:[5,105],angle:[-180,180],z:[0,40],
 export const publicWorks=d=>d.works.filter(w=>{const c=d.categories.find(c=>c.id===w.category);return w.status==='published'&&c&&!c.hidden&&(!w.sub||c.subs.some(s=>!s.hidden&&s.id===w.sub))});
 export const getIcon=url=>{try{let host=new URL(url).hostname.split('.');return host.at(-2)||'other'}catch{return 'other'}};
 export function username(url){try{const u=new URL(url);let a=u.pathname.split('/').filter(Boolean);return ['instagram','tiktok','youtube','facebook','x','threads','github','behance'].includes(getIcon(url))&&a.length&&(!['watch','channel','share','profile.php'].includes(a[0]))?(a[0]==='c'||a[0]==='user'?a[1]:a[0])||'':''}catch{return ''}}
+
+export const availability={hidden:'Sembunyikan status',open:'Terbuka untuk proyek baru',limited:'Slot proyek terbatas',closed:'Belum menerima proyek baru'};
