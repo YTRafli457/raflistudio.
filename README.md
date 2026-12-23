@@ -1,6 +1,6 @@
 # Rafli Studio • Versi 2.2
 
-Portofolio Muhammad Rafli Firdaus. Situs publik tersedia di [raflistudio.vercel.app](https://raflistudio.vercel.app) dan pengelolaan di [studio admin](https://raflistudio.vercel.app/admin).
+Portofolio Muhammad Rafli Firdaus. Situs publik tersedia di [raflistudio.vercel.app](https://raflistudio.vercel.app).
 
 ## Berkas dan penyimpanan
 
