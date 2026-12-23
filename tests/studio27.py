@@ -35,6 +35,17 @@ with sync_playwright() as pw:
  tile=pub.locator('.tile').first
  tile.hover(position=dict(x=35,y=80))
  pub.wait_for_selector('.tilted');assert pub.locator('#mouse-light.on').count()==1
+ p.click('#tabs [data-v=settings]')
+ toggle=p.locator('[data-path=cursorGlow]')
+ assert toggle.is_checked()
+ for enabled in [False,True]:
+  toggle.set_checked(enabled);p.click('#save');p.wait_for_selector('#dirty:empty',state='attached')
+  p.reload();p.click('#tabs [data-v=settings]');assert toggle.is_checked()==enabled
+  pub.reload();pub.wait_for_timeout(1050);tile.hover(position=dict(x=55 if enabled else 70,y=80))
+  pub.wait_for_selector('.tilted')
+  assert pub.locator('#mouse-light.on').count()==int(enabled)
+  assert pub.locator('#read-progress').count()==1
+ print('Global cursor switch saved, tilt independent')
  pub.emulate_media(reduced_motion='reduce');pub.wait_for_timeout(180)
  assert pub.locator('.tilted,#mouse-light.on').count()==0
  pub.evaluate("scrollTo({top:document.body.scrollHeight,behavior:'instant'})")

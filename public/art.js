@@ -5,7 +5,7 @@ export function floaters(stage,preview=false){
  let paused=pref.matches,raf=0,dx=0,dy=0,x=0,y=0,progress=0,goal=0,off=0,current=-1,items=[],from=0,travel=0;
  const clamp=v=>Math.max(0,Math.min(1,v)),ease=t=>{t=clamp(t);return t*t*(3-2*t)};
  const request=()=>{if(!raf)raf=requestAnimationFrame(draw)};
- function scroll(){goal=travel?clamp((scrollY-from)/travel):0;request()}
+ function scroll(){goal=travel?clamp((document.querySelector('header').offsetHeight-scene.getBoundingClientRect().top-from)/travel):0;request()}
  function measure(){
   items=[...board.children].filter(o=>!o.hidden&&getComputedStyle(o).display!=='none');
   current=-1;

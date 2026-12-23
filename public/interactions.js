@@ -3,7 +3,8 @@ const root=document.documentElement;
 const pointer=matchMedia('(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none)');
 const glow=document.createElement('div'),line=document.createElement('div');
 glow.id='mouse-light';line.id='read-progress';
-for(const el of [glow,line]){el.setAttribute('aria-hidden','true');document.body.append(el)}
+const cursorEnabled=document.body.dataset.cursor!=='off';
+for(const el of (cursorEnabled?[glow,line]:[line])){el.setAttribute('aria-hidden','true');document.body.append(el)}
 let card=null,frame=0,last=null;
 function clearCard(){
  if(card){card.classList.remove('tilted');card.style.removeProperty('--tiltX');card.style.removeProperty('--tiltY');card=null}
@@ -25,6 +26,7 @@ function draw(){
   card.style.setProperty('--tiltY',angle((x-r.left)/r.width));
   card.classList.add('tilted')
  }
+ if(!cursorEnabled)return;
  glow.style.transform='translate3d('+x+'px,'+y+'px,0)';
  glow.classList.add('on');
  glow.classList.toggle('active',!!target.closest('a,button,summary'))

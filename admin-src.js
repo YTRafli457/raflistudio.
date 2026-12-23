@@ -1,12 +1,12 @@
 import {catalog,mark} from './public/tool-icons.js';
 import {reconcile,chooseLocal} from './lib/reconcile.js';
 
-import {availability,fields,details,settings,sections,icons,initial,limits,publicWorks,prefix} from './public/model.js';
+import {homeBlocks,defaultOrder,availability,fields,details,settings,sections,icons,initial,limits,publicWorks,prefix} from './public/model.js';
 import {logos} from './public/logos.js';
 import {e,opt,object,objectStyle,category,social,detail} from './public/view.js';
 import {players} from './public/player.js';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
-const tabs={home:'Ringkasan',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Demo & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',settings:'Pengaturan'};
+const tabs={home:'Ringkasan',order:'Urutan beranda',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Demo & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',settings:'Pengaturan'};
 const states={draft:'Draf',published:'Publik',hidden:'Disembunyikan'};
 const mime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav','audio/ogg':'ogg','video/mp4':'mp4','video/webm':'webm'};
 const uid=()=>crypto.randomUUID().replaceAll('-','');
@@ -221,8 +221,16 @@ function reviews(){
  ${check(path+'.published','Tampilkan di beranda')}${move('testimonials',i)}</div>`
  }).join('')||'<p>Belum ada testimoni. Bagian ini otomatis disembunyikan dari beranda.</p>'}`
 }
+function orderEditor(){
+ return `<p>Atur bagian beranda dari atas ke bawah. Bagian kosong atau tersembunyi akan dilewati. Menu navigasi dan footer tetap di tempatnya.</p>
+ <ol class="orderList">${d.homeOrder.map((key,i)=>`<li class="pane"><strong>${i+1}. ${homeBlocks[key]}</strong><div class="row">
+ ${i?btn('raise','Ke atas',key)+btn('shiftUp','↑ Naik',key):''}
+ ${i<d.homeOrder.length-1?btn('shiftDown','↓ Turun',key):''}</div></li>`).join('')}</ol>
+ ${btn('defaultOrder','Kembalikan urutan awal')}`
+}
 function prefs(){
- return `<div class="pane">${select('availability','Status proyek',availability)}<p>Tampil di beranda dan bagian kontak. Pesan tetap bisa masuk saat kamu sedang sibuk.</p></div>
+ return `<div class="pane"><strong>Efek kursor</strong>${check('cursorGlow','Aktifkan cahaya dan lingkaran kursor')}<p>Berlaku untuk semua pengunjung yang memakai mouse. Efek 3D kartu tetap aktif.</p></div>
+ <div class="pane">${select('availability','Status proyek',availability)}<p>Tampil di beranda dan bagian kontak. Pesan tetap bisa masuk saat kamu sedang sibuk.</p></div>
  <div class="pane">${Object.entries(settings).map(([k,v])=>text(k,v,['bio','description'].includes(k)?'textarea':k==='email'?'email':'text',['header','brand','title'].includes(k))).join('')}</div>
  ${fileBox('portrait','Foto profil')}${fileBox('favicon','Favicon')}${fileBox('og','Gambar saat tautan dibagikan')}
  <h3>Bagian yang ditampilkan</h3>${Object.keys(sections).map(visibility).join('')}<p>Pilih Karya untuk menandai pilihan di beranda.</p>`
@@ -283,7 +291,7 @@ function render(){
  $('#tabs').innerHTML=Object.entries(tabs).map(([id,label])=>btn('tab',label,id,tab===id?'active':'')).join('');
  $('#heading').textContent=tabs[tab];
  $('.savebar').hidden=tab==='home'||tab==='library';
- $('#panel').innerHTML=({home,works:editing<0?worklist:project,cats,hero,extras,toolkit,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
+ $('#panel').innerHTML=({home,order:orderEditor,works:editing<0?worklist:project,cats,hero,extras,toolkit,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
  if(tab==='home'){visits();$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}
  if(tab==='library')loadLibrary('');
  if(tab==='works'&&editing<0)search();
@@ -369,6 +377,15 @@ document.addEventListener('click',event=>{
  const button=event.target.closest('[data-act]');if(!button||busy)return;
  const {act:a,v}=button.dataset,i=+v;
  if(a==='tab')return page(v);
+ if(a==='defaultOrder'){d.homeOrder=defaultOrder();change();render();return}
+ if(['raise','shiftUp','shiftDown'].includes(a)){
+  const from=d.homeOrder.indexOf(v),to=a==='raise'?0:from+(a==='shiftUp'?-1:1);
+  if(from<0||to<0||to>=d.homeOrder.length)return;
+  d.homeOrder.splice(from,1);d.homeOrder.splice(to,0,v);change();render();
+  const row=all('.orderList li')[to];
+  (row.querySelector('[data-act="'+a+'"]')||row.querySelector('button')).focus();
+  row.scrollIntoView({block:'nearest'});return
+ }
  if(a==='customTool'||a==='addTool'){
   const key=a==='addTool'?v:'';
   if(key&&(!Object.hasOwn(catalog,key)||d.software.some(t=>t.key===key)))return;

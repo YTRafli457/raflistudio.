@@ -54,3 +54,7 @@ html{scroll-behavior:auto}.manage{padding:36px 0 70px}.panel,.pane,.asset,.metri
 .appmarks{display:flex;flex-wrap:wrap;gap:9px}.appmarks button:disabled{color:var(--ink);background:var(--wash);cursor:default}
 .appmarks svg,.appitem>svg{fill:currentColor;stroke:none;width:22px;height:22px;flex:none}.appitem>svg{width:36px;height:36px;color:var(--ink)}
 .appitem img,.toolbelt img{object-fit:contain}
+.orderList{display:grid;gap:10px;padding:0;list-style:none}
+.orderList li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;scroll-margin-block:90px}
+.orderList li .row{margin:0;gap:6px}
+#editor .orderList button{padding:8px 10px;font-size:13px}

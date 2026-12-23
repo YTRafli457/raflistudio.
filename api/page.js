@@ -34,11 +34,16 @@ function inquiry(d){
  <div id="direct" class="actions">${wa?`<a class="btn" href="https://wa.me/${e(wa)}">WhatsApp ↗</a>`:''}${mail?`<a class="btn" href="mailto:${e(mail)}">Email ↗</a>`:''}</div>
  </section>`
 }
-function end(d){
+function bottom(d){
  const links=d.links.map(social).join('');
- return `<div id="kontak" class="wrap">
- ${contact(d)?inquiry(d):''}
- ${links?`<section class="block border reveal"><h2>Find me <em>online.</em></h2><div class="socials">${links}</div></section>`:''}</div>
+ return {
+  contact:contact(d)?`<div id="kontak" class="wrap">${inquiry(d)}</div>`:'',
+  social:links?`<div class="wrap"><section class="block border reveal"><h2>Find me <em>online.</em></h2><div class="socials">${links}</div></section></div>`:''
+ }
+}
+function end(d,homePage){
+ const blocks=homePage?null:bottom(d);
+ return `${blocks?blocks.contact+blocks.social:''}
  ${d.hidden.includes('foot')?'':`<footer class="wrap border"><span>© ${new Date().getFullYear()} ${e(d.footer||d.brand)} · ${e(d.brand)}</span><a href="#atas">Kembali ke atas ↑</a></footer>`}`
 }
 function statusBadge(d){
@@ -71,14 +76,18 @@ const intro=`<div id="intro" aria-hidden="true"><svg viewBox="0 0 48 48"><rect w
 function home(d){
  const has=d.objects.length,selected=d.works.filter(w=>w.featured);
  const parts=d.title.split(' '),last=parts.length>1?parts.pop():'',first=parts.shift();
- return `<div class="scene"><section class="hero wrap ${has?'':'solo'}">
+ const hero=`<div class="scene"><section class="hero wrap ${has?'':'solo'}">
  <div class="words">${d.tagline?`<div class="eyebrow"><svg class="signal" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M1.2 9V15M6.6 5V19M12 1V23M17.4 5.5V18.5M22.8 9V15"/></svg>${e(d.tagline)}</div>`:''}
  <h1><span>${e(first)}</span>${last?`<span>${e(parts.join(' '))} <em>${e(last)}</em></span>`:''}</h1>
  <p id="bio" data-en="${e(d.bioEn)}">${e(d.bio)}</p>${statusBadge(d)}<div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div></div>
  ${has?`<div class="stage" aria-label="Objek kreatif"><div class="aura"></div><div class="board">${d.objects.map(object).join('')}</div>
- <div class="art-controls"><button id="motion" aria-label="Jeda animasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button><button id="shape" title="Ganti fokus visual"><span id="shapeName">${e(d.objects[0].label)}</span><span class="next">→</span></button></div></div>`:''}</section></div>
- <div class="wrap" id="karya">${demo(d)}${!d.hidden.includes('selected')&&selected.length?`<section class="block border reveal"><div class="sectiontitle"><h2>Selected <em>Works.</em></h2><a href="/works">View All Works ↗</a></div><div class="cards selected">${selected.map(w=>tile(w,d)).join('')}</div></section>`:''}
- ${!d.hidden.includes('explore')&&d.categories.length?`<section class="block border reveal"><h2>Eksplorasi <em>bidang.</em></h2><div class="browse">${d.categories.map(c=>`<a href="/works?cat=${c.id}"><span>${glyph(c.icon)}</span>${e(c.name)} <small>${d.works.filter(w=>w.category===c.id).length} karya ↗</small></a>`).join('')}</div></section>`:''}</div>`
+ <div class="art-controls"><button id="motion" aria-label="Jeda animasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button><button id="shape" title="Ganti fokus visual"><span id="shapeName">${e(d.objects[0].label)}</span><span class="next">→</span></button></div></div>`:''}</section></div>`;
+ const blocks={hero,...bottom(d),demo:d.demos.length?`<div class="wrap">${demo(d)}</div>`:'',
+  selected:!d.hidden.includes('selected')&&selected.length?`<section class="wrap block border reveal" id="karya"><div class="sectiontitle"><h2>Selected <em>Works.</em></h2><a href="/works">View All Works ↗</a></div><div class="cards selected">${selected.map(w=>tile(w,d)).join('')}</div></section>`:'',
+  explore:!d.hidden.includes('explore')&&d.categories.length?`<section class="wrap block border reveal"><h2>Eksplorasi <em>bidang.</em></h2><div class="browse">${d.categories.map(c=>`<a href="/works?cat=${c.id}"><span>${glyph(c.icon)}</span>${e(c.name)} <small>${d.works.filter(w=>w.category===c.id).length} karya ↗</small></a>`).join('')}</div></section>`:'',
+  tools:toolsList(d),reviews:testimonials(d)};
+ return d.homeOrder.map(key=>blocks[key]).join('')
+
 }
 function toolsList(d){
  if(!d.software.length)return '';
@@ -138,10 +147,10 @@ export default async function handler(req,res){
  <link rel="icon" href="${e(d.favicon||'/icon.svg')}"><link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>
  <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><script type="module" src="/site.js"></script></head>
- <body id="atas">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img src="/icon.svg" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
+ <body id="atas" data-cursor="${d.cursorGlow===false?'off':'on'}">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img src="/icon.svg" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
  <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
  <div class="tools"><button class="language" type="button" aria-label="Switch to English">EN</button><button class="circle" id="sound-fx" aria-label="Aktifkan efek suara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button><button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
- <main id="main">${project?single(d,project):page==='about'?about(d)+toolsList(d):page==='works'?works(d):home(d)+toolsList(d)+testimonials(d)}</main>${end(d)}</body></html>`;
+ <main id="main">${project?single(d,project):page==='about'?about(d)+toolsList(d):page==='works'?works(d):home(d)}</main>${end(d,page==='home')}</body></html>`;
 
  res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)
  }catch(err){console.error('page',err.name);res.status(503).end('Halaman belum dapat dimuat. Silakan coba lagi.')}

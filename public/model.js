@@ -22,3 +22,6 @@ export const getIcon=url=>{try{let host=new URL(url).hostname.split('.');return 
 export function username(url){try{const u=new URL(url);let a=u.pathname.split('/').filter(Boolean);return ['instagram','tiktok','youtube','facebook','x','threads','github','behance'].includes(getIcon(url))&&a.length&&(!['watch','channel','share','profile.php'].includes(a[0]))?(a[0]==='c'||a[0]==='user'?a[1]:a[0])||'':''}catch{return ''}}
 
 export const availability={hidden:'Sembunyikan status',open:'Terbuka untuk proyek baru',limited:'Slot proyek terbatas',closed:'Belum menerima proyek baru'};
+
+export const homeBlocks={hero:'Perkenalan & visual utama',demo:'Demo suara',selected:'Selected Works',explore:'Eksplorasi bidang',tools:'Tools I Use',reviews:'Testimoni',contact:'Kontak',social:'Media sosial'};
+export const defaultOrder=()=>Object.keys(homeBlocks);

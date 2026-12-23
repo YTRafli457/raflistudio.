@@ -14,7 +14,8 @@ function track(){
  header.classList.toggle('scrolled',scrollY>6);
  const contact=$('#nav a[href="#kontak"]');
  if(contact){
- const inView=$('#kontak').getBoundingClientRect().top<innerHeight*.56||scrollY+innerHeight>=document.documentElement.scrollHeight-3;
+ const rect=$('#kontak').getBoundingClientRect();
+ const inView=rect.top<innerHeight*.56&&rect.bottom>innerHeight*.35;
  contact.classList.toggle('active',inView);$('nav [aria-current]').classList.toggle('active',!inView)
  }
 }
