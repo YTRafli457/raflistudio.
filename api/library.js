@@ -1,3 +1,4 @@
+import {usage} from '../lib/usage.js';
 import {cloudId,cloudList,removeFile} from '../lib/cloud.js';
 import {list,del} from '@vercel/blob';
 import {valid,read,refs,auth,same,types,sameVersion} from '../lib/core.js';
@@ -6,6 +7,7 @@ export default async function handler(req,res){
  const fail=(n,error)=>res.status(n).json({error});
  if(!auth(req)||!same(req))return fail(403,'Silakan masuk lagi.');
  try{
+  if(req.method==='GET'&&req.query?.usage==='1')return res.json(await usage(req.query.refresh==='1'));
   const data=await read(),used=refs(data);
   if(req.method==='GET'){
    const token=String(req.query?.cursor||'image:'),pos=token.indexOf(':');

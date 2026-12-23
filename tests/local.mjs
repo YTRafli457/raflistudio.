@@ -23,6 +23,7 @@ cloudinary.uploader.upload_stream=(opts,cb)=>{
   cb(null,{public_id:opts.public_id,bytes:buf.length});done()
  }})
 };
+cloudinary.api.usage=async()=>({credits:{usage:21,limit:25},storage:{usage:1600000000},bandwidth:{usage:5200000000},transformations:{usage:20}});
 cloudinary.api.resources=async opts=>({resources:[...assets].filter(([,v])=>v.kind===opts.resource_type).map(([public_id,v])=>({public_id,bytes:v.buf.length,created_at:new Date().toISOString()}))});
 cloudinary.uploader.destroy=async id=>({result:assets.delete(id)?'ok':'not found'});
 globalThis.fetch=async(url,init={})=>{

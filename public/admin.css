@@ -28,3 +28,21 @@ html{scroll-behavior:auto}.manage{padding:36px 0 70px}.panel,.pane,.asset,.metri
 .sample .prop>div{animation:none}.sample .current{z-index:45!important}.sample .prop img{max-height:34vh}
 #conflict h3{font-size:26px;line-height:1.2}#conflict p{color:var(--muted);margin:16px 0}#conflict fieldset{margin:15px 0;min-width:0;border:1px solid var(--line);border-radius:15px;padding:10px}
 #conflict legend{color:var(--ink);padding:0 6px}#conflict label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:12px;border-radius:9px;white-space:pre-wrap}#conflict label:has(:checked){background:var(--wash)}#conflict b{display:block;font-size:13px;color:var(--muted)}#conflict input{accent-color:var(--lime);width:18px;height:18px;flex:none}#conflict pre{white-space:pre-wrap;max-height:30vh;overflow:auto}#conflict .row{position:sticky;bottom:0;background:var(--surface);padding:8px;gap:17px}#keepEditing{padding:9px}
+
+.storage{margin:30px 0}
+.quotahead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.storage h3{margin:10px 0}
+#usage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin:12px 0}
+.storage small,.quota span,.quota dt{color:var(--muted);font-size:14px}
+.quota{--tone:var(--ink);display:flex;flex-direction:column;gap:7px}
+.quota strong{color:var(--tone);font-size:14px}
+.quotahead strong{font:500 18px Plex,monospace}
+.quota progress{display:block;width:100%;height:10px;appearance:none;border:none;background:var(--line);border-radius:8px;overflow:hidden;margin:9px 0;accent-color:var(--tone)}
+.quota progress::-webkit-progress-bar{background:var(--line)}
+.quota progress::-webkit-progress-value{background:var(--tone);border-radius:8px}
+.quota progress::-moz-progress-bar{background:var(--tone)}
+.quota dl{display:grid;grid-template-columns:1fr auto;gap:4px;margin:8px 0;font-size:14px}
+.quota dd{text-align:right;margin:0}
+.quota small{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.quota.warning{--tone:#ffcf6a}.quota.critical{--tone:#ff9786}
+[data-theme=light] .quota.warning{--tone:#815208}[data-theme=light] .quota.critical{--tone:#a72715}

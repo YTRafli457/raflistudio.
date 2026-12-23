@@ -61,10 +61,48 @@ function fileBox(path,name,accept='image'){
  const src=get(path);
  return `<div class="asset">${src?`<img alt="${e(name)}" src="${e(src)}">`:''}<div><b>${e(name)}</b><div class="row"><label class="upload">Unggah<input type="file" data-upload="${path}" accept="${accept==='prop'?'image/png,image/webp':'image/*'}"></label>${btn('pick','Pustaka',path)}${src&&accept!=='prop'?btn('clear','Lepas',path):''}</div></div></div>`
 }
+const fmt=n=>n===null?'—':n>0&&n<0.01?'<0,01':n.toLocaleString('id-ID',{maximumFractionDigits:2});
+function bytes(n){
+ if(n===null)return '—';
+ const unit=n>=1e9?3:n>=1e6?2:n>=1000?1:0;
+ return fmt(n/1000**unit)+' '+['B','KB','MB','GB'][unit]
+}
+function meter(title,item,cloud){
+ if(!item)return `<div class="pane"><b>${title}</b><p>Data belum tersedia. Coba perbarui lagi nanti.</p></div>`;
+ const {used,limit}=item,pc=used*100/limit;
+ const value=cloud?fmt:bytes;
+ const note=pc>=100?'Batas tercapai':pc>=95?'Hampir habis':pc>=80?'Mendekati batas':'';
+ const className=pc>=95?'critical':pc>=80?'warning':'';
+ const percent=pc>0&&pc<.01?'&lt;0,01':fmt(Math.floor(pc*100)/100);
+ return `<div class="pane quota ${className}">
+ <div class="quotahead"><b>${title}</b><strong>${percent}%</strong></div>
+ <progress value="${Math.min(100,pc)}" max="100" aria-label="Pemakaian ${title}"></progress>
+ <span>${value(used)} dari ${value(limit)}${cloud?' kredit':''}</span>
+ <b>Sisa ${value(Math.max(0,limit-used))}${cloud?' kredit':''}</b>
+ ${note?`<strong role="alert">${note}. ${cloud?'Cek penggunaan kredit Cloudinary.':'Cek kuota tim di Vercel.'}</strong>`:''}
+ ${cloud?`<dl><dt>Penyimpanan</dt><dd>${bytes(item.storage)}</dd><dt>Bandwidth</dt><dd>${bytes(item.bandwidth)}</dd><dt>Transformasi</dt><dd>${fmt(item.transforms)}</dd></dl>
+ <small>Kredit dipakai bersama untuk file, bandwidth, dan pemrosesan media.</small>`:
+ '<small>Perkiraan dari ukuran file dan data situs di penyimpanan ini. Kuota 1 GB paket Hobby dibagi dengan proyek lain dalam tim.</small>'}
+ </div>`
+}
+async function loadUsage(refresh=false){
+ const box=$('#usage'),button=$('#refreshUsage'),stamp=$('#usageTime');
+ if(!box||button.disabled)return;
+ button.disabled=true;stamp.textContent='Memeriksa pemakaian…';
+ try{
+  const data=await api(null,'/api/library?usage=1'+(refresh?'&refresh=1':''));
+  box.innerHTML=meter('Cloudinary',data.cloud,true)+meter('Vercel Blob',data.blob,false);
+  stamp.textContent='Dicek '+new Date(data.at).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · Laporan penyedia bisa terlambat.'
+ }catch{stamp.textContent='Pemeriksaan gagal. Coba lagi nanti.'}
+ finally{button.disabled=false}
+}
 function home(){
  const pub=publicWorks(d);
  return `<div class="metrics">${Object.entries({'Total karya':d.works.length,'Kategori':d.categories.length,'Tayang':pub.length,'Draf':d.works.filter(w=>w.status==='draft').length,'Pilihan tayang':pub.filter(w=>w.featured).length,'Akun sosial':d.links.length}).map(([name,n])=>`<div><strong>${n}</strong>${name}</div>`).join('')}</div>
  <div class="row">${btn('new','+ Tambah karya','','primary')}${btn('tab','Kelola kategori','cats')}${btn('tab','Ganti visual','hero')}</div>
+ <section class="storage" aria-label="Penyimpanan">
+ <div class="quotahead"><h3>Penyimpanan</h3><button type="button" id="refreshUsage">Perbarui</button></div>
+ <div id="usage"></div><small id="usageTime" role="status"></small></section>
  <p>Perubahan berlaku setelah kamu tekan Simpan. Kategori kosong atau tersembunyi tidak muncul di halaman publik. Draf hanya bisa dilihat setelah masuk ke studio.</p>
  <h3>Karya pilihan di beranda</h3>${pub.filter(w=>w.featured).map(w=>btn('edit',w.title,d.works.indexOf(w))).join(' ')||'<p>Centang Karya pilihan saat mengedit karya yang sudah tayang.</p>'}`
 }
@@ -190,6 +228,7 @@ function render(){
  $('#heading').textContent=tabs[tab];
  $('.savebar').hidden=tab==='home'||tab==='library';
  $('#panel').innerHTML=({home,works:editing<0?worklist:project,cats,hero,social:socials,about,settings:prefs,library:()=>''})[tab]();
+ if(tab==='home'){$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}
  if(tab==='library')loadLibrary('');
  if(tab==='works'&&editing<0)search();
  if(tab==='hero')drag()
