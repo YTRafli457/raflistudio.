@@ -1,3 +1,4 @@
+import {playClick,stopClick} from './public/click.js';
 import {catalog,mark} from './public/tool-icons.js';
 import {reconcile,chooseLocal} from './lib/reconcile.js';
 
@@ -228,8 +229,42 @@ function orderEditor(){
  ${i<d.homeOrder.length-1?btn('shiftDown','↓ Turun',key):''}</div></li>`).join('')}</ol>
  ${btn('defaultOrder','Kembalikan urutan awal')}`
 }
+// Only the short mono sample leaves the browser, even for a longer recording.
+async function clickFile(file){
+ if(!file?.size||file.size>5*1024*1024)throw Error('Pilih audio hingga 5 MB.');
+ const rate=44100;
+ const decoded=await new OfflineAudioContext(1,rate,rate).decodeAudioData(await file.arrayBuffer()).catch(()=>{throw Error('Audio tidak terbaca. Coba MP3 atau WAV.')});
+ const n=Math.min(rate,decoded.length);
+ if(!n)throw Error('Audio kosong.');
+ const bytes=new ArrayBuffer(44+n*2),v=new DataView(bytes);
+ const label=(p,s)=>[...s].forEach((c,i)=>v.setUint8(p+i,c.charCodeAt(0)));
+ const short=(p,x)=>v.setUint16(p,x,true),long=(p,x)=>v.setUint32(p,x,true);
+ label(0,'RIFF');long(4,36+n*2);label(8,'WAVEfmt ');long(16,16);short(20,1);short(22,1);
+ long(24,rate);long(28,rate*2);short(32,2);short(34,16);label(36,'data');long(40,n*2);
+ const channels=Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i));
+ for(let i=0;i<n;i++){
+  let x=0;for(const ch of channels)x+=ch[i];
+  v.setInt16(44+i*2,Math.round(Math.max(-1,Math.min(1,x/channels.length))*32767),true)
+ }
+ const id='cl-'+uid()+'.wav';
+ await uploadCloud(id,new File([bytes],'klik.wav',{type:'audio/wav'}));
+ d.fx.audio=prefix+id;d.fx.custom=true;change();render();
+ note((decoded.length>rate?'Diambil 1 detik pertama. ':'Efek siap. ')+'Coba pratinjau, lalu simpan perubahan.')
+}
+function fxPanel(){
+ const f=d.fx;
+ return `<div class="pane" id="fxPanel"><strong>Efek suara klik</strong>
+ ${check('fx.enabled','Sediakan tombol suara untuk pengunjung')}
+ <p>Suara awalnya mati. Pengunjung bisa mengaktifkannya lewat ikon speaker. Pilihan mereka tersimpan di browser.</p>
+ <label>Volume <output id="fxVol">${f.volume}%</output><input type="range" min="0" max="100" step="1" data-path="fx.volume" value="${f.volume}"></label>
+ <p>MP3, WAV, M4A, atau OGG hingga 5 MB. Hanya 1 detik pertama yang diunggah. Gunakan klip yang boleh diputar di situs publik.</p>
+ <div class="row"><label class="upload">${f.audio?'Ganti':'Unggah'} suara kustom<input type="file" id="fxFile" accept="audio/*"></label>
+ ${f.audio?btn('removeFx','Lepas file'):''}</div>
+ ${f.audio?check('fx.custom','Gunakan suara kustom (hapus centang untuk suara bawaan)'):'Suara bawaan'}
+ <div class="row">${btn('tryFx','▶ Pratinjau suara','','primary')}</div></div>`
+}
 function prefs(){
- return `<div class="pane"><strong>Efek kursor</strong>${check('cursorGlow','Aktifkan cahaya dan lingkaran kursor')}<p>Berlaku untuk semua pengunjung yang memakai mouse. Efek 3D kartu tetap aktif.</p></div>
+ return `${fxPanel()}<div class="pane"><strong>Efek kursor</strong>${check('cursorGlow','Aktifkan cahaya dan lingkaran kursor')}<p>Berlaku untuk semua pengunjung yang memakai mouse. Efek 3D kartu tetap aktif.</p></div>
  <div class="pane">${select('availability','Status proyek',availability)}<p>Tampil di beranda dan bagian kontak. Pesan tetap bisa masuk saat kamu sedang sibuk.</p></div>
  <div class="pane">${Object.entries(settings).map(([k,v])=>text(k,v,['bio','description'].includes(k)?'textarea':k==='email'?'email':'text',['header','brand','title'].includes(k))).join('')}</div>
  ${fileBox('portrait','Foto profil')}${fileBox('favicon','Favicon')}${fileBox('og','Gambar saat tautan dibagikan')}
@@ -344,11 +379,17 @@ $('#editor').oninput=ev=>{
  if(el.id==='tags'){get('works.'+editing).tags=tagsFromInput(el.value);change();return}
  if(!path)return;
  bind(path,el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value);change();
+ if(path==='fx.volume')$('#fxVol').textContent=el.value+'%';
  if(path.startsWith('links.')){const i=path.split('.')[1];$('#network'+i).innerHTML=card(d.links[i])}
  if(path.startsWith('objects.'))showObj()
 };
 $('#editor').onchange=ev=>{
  const el=ev.target,{path,rename,vis}=el.dataset;
+ if(el.id==='fxFile'){
+  const file=el.files[0];el.value='';
+  if(file)run(async()=>{stopClick();note('Menyiapkan suara…');await clickFile(file)});
+  return
+ }
  if(el.dataset.upload){run(async()=>{try{await uploadFiles(el.dataset.upload,el)}finally{render()}});return}
  if(el.id==='choose'){index=Number(el.value);render()}
  if(el.id==='filter'||el.id==='group'){filter=$('#filter').value;group=$('#group').value;search()}
@@ -376,6 +417,11 @@ function removeOrMove(act,key){
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-act]');if(!button||busy)return;
  const {act:a,v}=button.dataset,i=+v;
+ if(a==='tryFx'){
+  if(!d.fx.volume)return note('Naikkan volume untuk mendengar pratinjau.');
+  playClick(d.fx.custom?d.fx.audio:'',d.fx.volume).catch(()=>note('Suara gagal diputar.',true));return
+ }
+ if(a==='removeFx'){stopClick();d.fx.audio='';d.fx.custom=false;change();render();return}
  if(a==='tab')return page(v);
  if(a==='defaultOrder'){d.homeOrder=defaultOrder();change();render();return}
  if(['raise','shiftUp','shiftDown'].includes(a)){

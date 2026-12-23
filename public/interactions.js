@@ -1,3 +1,4 @@
+import {playClick,stopClick} from './click.js';
 // Keep native pointer shapes for links, text selection and assistive settings.
 const root=document.documentElement;
 const pointer=matchMedia('(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none)');
@@ -55,7 +56,7 @@ if('ResizeObserver' in window)new ResizeObserver(queue).observe(document.body);
 progress();
 
 const toggle=document.querySelector('#sound-fx');
-let sound=false,ctx;
+let sound=false;
 try{sound=localStorage.getItem('studio-fx')==='on'}catch{}
 function sync(){
  toggle.setAttribute('aria-pressed',String(sound));
@@ -63,17 +64,10 @@ function sync(){
  toggle.title=toggle.ariaLabel=en?(sound?'Mute sound effects':'Enable sound effects'):(sound?'Matikan efek suara':'Aktifkan efek suara')
 }
 function tone(up){
- try{
-  ctx??=new AudioContext();
-  if(ctx.state==='suspended')ctx.resume().catch(()=>{});
-  const t=ctx.currentTime;
-  const osc=ctx.createOscillator(),gain=ctx.createGain();
-  osc.type='sine';osc.frequency.setValueAtTime(up?540:490,t);
-  osc.frequency.exponentialRampToValueAtTime(up?810:365,t+.065);
-  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.048,t+.006);
-  gain.gain.exponentialRampToValueAtTime(.0001,t+.105);
-  osc.connect(gain).connect(ctx.destination);osc.start(t);osc.stop(t+.11)
- }catch{sound=false;sync()}
+ const {audio,volume}=toggle.dataset;
+ playClick(audio,Number(volume),up).catch(()=>{
+  if(sound&&audio)playClick('',Number(volume),up).catch(()=>{})
+ })
 }
 if(toggle){
  sync();
@@ -81,7 +75,7 @@ if(toggle){
   const control=ev.target.closest('button,a,summary');
   if(!control)return;
   if(control===toggle){
-   sound=!sound;if(sound)tone(true);
+   sound=!sound;if(sound)tone(true);else stopClick();
    try{localStorage.setItem('studio-fx',sound?'on':'off')}catch{}
    sync();return
   }
