@@ -50,3 +50,7 @@ html{scroll-behavior:auto}.manage{padding:36px 0 70px}.panel,.pane,.asset,.metri
 .week div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
 .week i{width:80%;background:var(--ink);border-radius:6px;min-height:2px}.week b{color:var(--text)}
 @media(max-width:450px){.week{font-size:10px}}
+#toolPicker{margin-block:18px}#toolPicker summary{font-weight:700;cursor:pointer;color:var(--ink)}
+.appmarks{display:flex;flex-wrap:wrap;gap:9px}.appmarks button:disabled{color:var(--ink);background:var(--wash);cursor:default}
+.appmarks svg,.appitem>svg{fill:currentColor;stroke:none;width:22px;height:22px;flex:none}.appitem>svg{width:36px;height:36px;color:var(--ink)}
+.appitem img,.toolbelt img{object-fit:contain}

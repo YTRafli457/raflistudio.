@@ -1,3 +1,4 @@
+import {mark} from '../public/tool-icons.js';
 import {logos} from '../public/logos.js';
 import {read,visible} from '../lib/core.js';
 import {missingPage} from '../lib/missing.js';
@@ -79,6 +80,11 @@ function home(d){
  <div class="wrap" id="karya">${demo(d)}${!d.hidden.includes('selected')&&selected.length?`<section class="block border reveal"><div class="sectiontitle"><h2>Selected <em>Works.</em></h2><a href="/works">View All Works ↗</a></div><div class="cards selected">${selected.map(w=>tile(w,d)).join('')}</div></section>`:''}
  ${!d.hidden.includes('explore')&&d.categories.length?`<section class="block border reveal"><h2>Eksplorasi <em>bidang.</em></h2><div class="browse">${d.categories.map(c=>`<a href="/works?cat=${c.id}"><span>${glyph(c.icon)}</span>${e(c.name)} <small>${d.works.filter(w=>w.category===c.id).length} karya ↗</small></a>`).join('')}</div></section>`:''}</div>`
 }
+function toolsList(d){
+ if(!d.software.length)return '';
+ return `<section class="wrap block border reveal" id="tools"><h2>Tools <em>I Use.</em></h2>
+ <ul class="toolbelt">${d.software.map(t=>`<li>${t.src?`<img width="32" height="32" loading="lazy" src="${e(t.src)}&amp;w=260" alt="">`:mark(t.key)}<span>${e(t.name)}</span></li>`).join('')}</ul></section>`
+}
 function about(d){
  return `<div class="wrap block profile"><div class="eyebrow">${e(d.intro||'About Me')}</div><h1>${e(d.name||d.header)}</h1>
  <div class="profilebody">${d.portrait?`<img src="${e(d.portrait)}" alt="${e(d.name)}">`:''}
@@ -134,8 +140,8 @@ export default async function handler(req,res){
  <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><script type="module" src="/site.js"></script></head>
  <body id="atas">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img src="/icon.svg" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
  <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
- <div class="tools"><button class="language" type="button" aria-label="Switch to English">EN</button><button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
- <main id="main">${project?single(d,project):page==='about'?about(d):page==='works'?works(d):home(d)+testimonials(d)}</main>${end(d)}</body></html>`;
+ <div class="tools"><button class="language" type="button" aria-label="Switch to English">EN</button><button class="circle" id="sound-fx" aria-label="Aktifkan efek suara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button><button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
+ <main id="main">${project?single(d,project):page==='about'?about(d)+toolsList(d):page==='works'?works(d):home(d)+toolsList(d)+testimonials(d)}</main>${end(d)}</body></html>`;
 
  res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)
  }catch(err){console.error('page',err.name);res.status(503).end('Halaman belum dapat dimuat. Silakan coba lagi.')}

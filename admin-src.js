@@ -1,3 +1,4 @@
+import {catalog,mark} from './public/tool-icons.js';
 import {reconcile,chooseLocal} from './lib/reconcile.js';
 
 import {availability,fields,details,settings,sections,icons,initial,limits,publicWorks,prefix} from './public/model.js';
@@ -5,7 +6,7 @@ import {logos} from './public/logos.js';
 import {e,opt,object,objectStyle,category,social,detail} from './public/view.js';
 import {players} from './public/player.js';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
-const tabs={home:'Ringkasan',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Demo & bahasa',reviews:'Testimoni',hero:'Visual hero',about:'About Me',settings:'Pengaturan'};
+const tabs={home:'Ringkasan',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Demo & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',settings:'Pengaturan'};
 const states={draft:'Draf',published:'Publik',hidden:'Disembunyikan'};
 const mime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav','audio/ogg':'ogg','video/mp4':'mp4','video/webm':'webm'};
 const uid=()=>crypto.randomUUID().replaceAll('-','');
@@ -166,6 +167,18 @@ function socials(){
  <div id="network${i}">${card(a)}</div>${move('links',i)}</div>`}).join('')}`
 }
 function card(a){return social({...a,url:safe(a.url)?a.url:'#'})}
+function toolkit(){
+ const chosen=new Set(d.software.map(t=>t.key));
+ const groups=[...new Set(Object.values(catalog).map(a=>a.group))];
+ return `<p>Pilih aplikasi yang kamu gunakan. Setelah disimpan, logo tampil di beranda dan About Me. Daftar kosong otomatis disembunyikan.</p>
+ ${btn('customTool','+ Unggah logo kustom','','primary')}
+ <details class="pane" id="toolPicker" ${d.software.length?'':'open'}><summary>Pilih logo aplikasi (${Object.keys(catalog).length})</summary>
+ ${groups.map(group=>`<h4>${e(group)}</h4><div class="appmarks">${Object.entries(catalog).filter(([,a])=>a.group===group).map(([k,a])=>`<button type="button" data-act="addTool" data-v="${k}" ${chosen.has(k)?'disabled':''}>${mark(k)}${e(a.name)}${chosen.has(k)?' ✓':''}</button>`).join('')}</div>`).join('')}</details>
+ <h3>Aplikasi pilihan (${d.software.length})</h3>
+ ${d.software.map((t,i)=>{const path='software.'+i;
+ return `<div class="pane appitem">${t.key?mark(t.key):fileBox(path+'.src','Logo kustom · PNG atau WebP transparan disarankan')}
+ ${text(path+'.name','Nama aplikasi','text',true,'maxlength="70"')}${check(path+'.hidden','Sembunyikan')}${move('software',i)}</div>`}).join('')}`
+}
 function about(){
  return fileBox('portrait','Foto profil')+visibility('portrait')+Object.entries(fields).map(([k,v],i)=>`<div class="pane">${text(k,v,i>1?'textarea':'text',k==='name')}${k!=='name'&&k!=='intro'?visibility(k):''}</div>`).join('')
 }
@@ -270,7 +283,7 @@ function render(){
  $('#tabs').innerHTML=Object.entries(tabs).map(([id,label])=>btn('tab',label,id,tab===id?'active':'')).join('');
  $('#heading').textContent=tabs[tab];
  $('.savebar').hidden=tab==='home'||tab==='library';
- $('#panel').innerHTML=({home,works:editing<0?worklist:project,cats,hero,extras,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
+ $('#panel').innerHTML=({home,works:editing<0?worklist:project,cats,hero,extras,toolkit,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
  if(tab==='home'){visits();$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}
  if(tab==='library')loadLibrary('');
  if(tab==='works'&&editing<0)search();
@@ -356,6 +369,16 @@ document.addEventListener('click',event=>{
  const button=event.target.closest('[data-act]');if(!button||busy)return;
  const {act:a,v}=button.dataset,i=+v;
  if(a==='tab')return page(v);
+ if(a==='customTool'||a==='addTool'){
+  const key=a==='addTool'?v:'';
+  if(key&&(!Object.hasOwn(catalog,key)||d.software.some(t=>t.key===key)))return;
+  if(d.software.length>=60)return note('Maksimal 60 aplikasi.',true);
+  d.software.push({id:uid(),key,name:key?catalog[key].name:'',src:'',hidden:false});
+  change();render();
+  if(key){$('#toolPicker').open=true;note(catalog[key].name+' ditambahkan. Tekan Simpan perubahan.')}
+  else $('.appitem:last-child input[type=text]').focus();
+  return
+ }
  if(a==='back'){if(discard()){editing=-1;render();scrollTo(0,0)}return}
  if(['delete','up','down'].includes(a))return removeOrMove(a,v);
  if(a==='pick')return loadLibrary(v);

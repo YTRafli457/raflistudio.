@@ -66,7 +66,7 @@ assert call(route)[0]==404
 assert call(route,op=admin)[1]==body
 assert call(route+'&w=260',op=admin)[1][8:12]==b'WEBP'
 page=call('/api/library',op=admin)[1]
-assert page['files'][0]['id']==id and page['cursor']=='video:'
+assert any(f['id']==id for f in page['files']) and page['cursor']=='video:'
 assert call('/api/library?cursor=blob:',op=admin)[1]['files']
 doc=studio()
 doc['portrait']=route

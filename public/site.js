@@ -1,4 +1,5 @@
 import {en} from './language.js';
+import './interactions.js';
 import './extras.js';
 import {players} from './player.js';
 import {floaters} from './art.js';

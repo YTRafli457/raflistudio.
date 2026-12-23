@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 npm run build
-for suite in access conflict ui signal_ui edits extra studio26 studio25 contact usage upload
+for suite in access conflict ui signal_ui edits extra studio27 studio26 studio25 contact usage upload
 do
  node tests/local.mjs >tests/server.log 2>&1 &
  pid=$!
