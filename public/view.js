@@ -1,3 +1,4 @@
+import {catalog,mark} from './tool-icons.js';
 import {details,icons} from './model.js';
 import {logos} from './logos.js';
 export const e=(s='')=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -24,11 +25,26 @@ export function category(w,d){
  const c=d.categories.find(c=>c.id===w.category);
  return [c?.name,c?.subs.find(s=>s.id===w.sub)?.name].filter(Boolean).map(e).join(' / ')
 }
+export function appLogo(t){
+ return t.src?`<img width="26" height="26" loading="lazy" src="${e(t.src)}&amp;w=260" alt="">`:mark(t.key)
+}
+export function workApps(w,d){
+ return (w.apps||[]).map(key=>{
+  if(Object.hasOwn(catalog,key))return {key,name:catalog[key].name};
+  return d.software?.find(t=>!t.hidden&&!t.key&&'custom:'+t.id===key)
+ }).filter(Boolean)
+}
+function appRow(w,d,mini=false){
+ const apps=workApps(w,d);
+ if(!apps.length)return '';
+ if(mini)return `<span class="minitools" aria-label="${e(apps.map(t=>t.name).join(', '))}">${apps.slice(0,4).map(t=>`<span title="${e(t.name)}">${appLogo(t)}</span>`).join('')}${apps.length>4?'+'+(apps.length-4):''}</span>`;
+ return `<section class="made"><h2>Dibuat dengan</h2><ul>${apps.map(t=>`<li>${appLogo(t)}<span>${e(t.name)}</span></li>`).join('')}</ul></section>`
+}
 export function tile(w,d){
  const src=cover(w);
  return `<a class="tile" data-cat="${w.category}" data-sub="${w.sub}" data-tags="${e(JSON.stringify(w.tags))}" data-year="${e(w.year)}" data-words="${e([w.title,w.desc,...w.tags].join(' '))}" href="/works/${w.id}">
  <div class="pic">${src?`<img ${thumbnail(src,'(max-width:740px) 89vw, 40vw')} alt="${e(w.title)}" loading="lazy" >`:`<strong>${glyph(d.categories.find(c=>c.id===w.category)?.icon)}</strong>`}</div>
- <div class="headline"><div><span class="kind">${category(w,d)}</span><strong data-en="${e(w.titleEn)}">${e(w.title)}</strong></div><span class="go">→</span></div></a>`
+ <div class="headline"><div><span class="kind">${category(w,d)}</span><strong data-en="${e(w.titleEn)}">${e(w.title)}</strong>${appRow(w,d,true)}</div><span class="go">→</span></div></a>`
 }
 export function objectStyle(o){
  return `left:${o.x}%;top:${o.y}%;width:${o.size}%;--angle:${o.angle}deg;opacity:${o.opacity/100};z-index:${o.z};--dist:${o.float}px;--speed:${o.speed}s`
@@ -52,6 +68,7 @@ export function detail(w,d){
  <div class="eyebrow">${category(w,d)}</div><h1 data-en="${e(w.titleEn)}">${e(w.title)}</h1>
  ${w.tags.length?`<div class="chips">${w.tags.map(t=>`<a href="/works?tag=${encodeURIComponent(t)}">${e(t)}</a>`).join('')}</div>`:''}
  ${w.desc?`<p class="lead" data-en="${e(w.descEn)}">${e(w.desc)}</p>`:''}
+ ${appRow(w,d)}
  ${w.cover&&!w.media.some(m=>['image','video','audio'].includes(m.type))?`<img src="${e(w.cover)}" alt="${e(w.title)}">`:''}
  <div class="media">${w.media.map((m,i)=>`<figure>${medium(m,i,w)}${m.label&&['image','video'].includes(m.type)?`<figcaption>${e(m.label)}</figcaption>`:''}</figure>`).join('')}</div>
  ${Object.entries(details).map(([k,label])=>w[k]?`<div class="fact"><b>${label}</b><p>${e(w[k])}</p></div>`:'').join('')}

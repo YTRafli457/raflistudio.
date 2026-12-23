@@ -58,3 +58,6 @@ html{scroll-behavior:auto}.manage{padding:36px 0 70px}.panel,.pane,.asset,.metri
 .orderList li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;scroll-margin-block:90px}
 .orderList li .row{margin:0;gap:6px}
 #editor .orderList button{padding:8px 10px;font-size:13px}
+#workApps summary{cursor:pointer;color:var(--ink);padding:12px 0}
+.manage #workApps button[aria-pressed=true]{border-color:var(--ink);background:var(--wash);color:var(--ink)}
+#workApps button[aria-pressed=true]:after{content:'✓'}

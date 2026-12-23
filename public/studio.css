@@ -118,3 +118,14 @@ body{overflow-wrap:anywhere}header{z-index:50}.logo{max-width:40%;font-size:clam
 }
 @keyframes beat{50%{transform:scaleY(.54);opacity:.62}}
 @keyframes statusPulse{50%{box-shadow:0 0 0 5px var(--halo)}}
+
+.minitools,.made ul,.made li{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.minitools{margin-top:10px;font:13px Plex,monospace;color:var(--muted)}
+.minitools span{display:flex}
+.minitools :is(img,svg),.made :is(img,svg),.appmarks img{object-fit:contain;flex:none;width:19px;height:19px;fill:currentColor;stroke:none}
+.tile:hover .minitools,.made svg{color:var(--ink)}
+.made{margin:24px 0 32px}
+.made h2{font-size:16px;letter-spacing:0;color:var(--muted)}
+.made ul{padding:0;margin:14px 0;list-style:none}
+.made li{background:var(--surface);padding:10px 14px;border-radius:14px;border:1px solid var(--line);font-size:14px;max-width:100%}
+.made :is(img,svg){width:25px;height:25px}

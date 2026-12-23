@@ -1,4 +1,5 @@
 const dictionary={
+ 'Dibuat dengan':'Made with',
  'Ke konten':'Skip to content','Portofolio kreatif':'Creative portfolio','Lihat karya':'View work','Hubungi aku':'Contact me','Kembali ke atas ↑':'Back to top ↑',
  'Navigasi utama':'Main navigation','Navigasi':'Navigation','Ganti tema':'Switch theme','Pakai mode gelap':'Use dark mode','Pakai mode terang':'Use light mode',
  'Objek kreatif':'Creative objects','Ganti fokus visual':'Next object','Kamera DSLR':'DSLR camera','Mikrofon studio':'Studio microphone','Stiker meme':'Meme sticker',

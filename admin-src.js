@@ -4,7 +4,7 @@ import {reconcile,chooseLocal} from './lib/reconcile.js';
 
 import {homeBlocks,defaultOrder,availability,fields,details,settings,sections,icons,initial,limits,publicWorks,prefix} from './public/model.js';
 import {logos} from './public/logos.js';
-import {e,opt,object,objectStyle,category,social,detail} from './public/view.js';
+import {appLogo,e,opt,object,objectStyle,category,social,detail} from './public/view.js';
 import {players} from './public/player.js';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const tabs={home:'Ringkasan',order:'Urutan beranda',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Demo & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',settings:'Pengaturan'};
@@ -128,6 +128,18 @@ function search(){
 function sample(m){
  const src=e(m.src);return m.type==='image'?`<img src="${src}" loading="lazy" alt="Pratinjau">`:m.type==='audio'||m.type==='video'?`<${m.type} controls preload="none" src="${src}"></${m.type}>`:''
 }
+function pickApps(w){
+ const chosen=w.apps||[];
+ const custom=d.software.filter(t=>!t.key).map(t=>({...t,key:'custom:'+t.id}));
+ const allApps=[...custom,...Object.entries(catalog).map(([key,t])=>({...t,key}))];
+ const option=t=>`<button type="button" data-act="workApp" data-v="${e(t.key)}" aria-pressed="${chosen.includes(t.key)}">${appLogo(t)}${e(t.name)}${t.hidden?' (tersembunyi)':''}</button>`;
+ const selected=chosen.map(key=>allApps.find(t=>t.key===key)).filter(Boolean);
+ return `<div class="pane" id="workApps"><strong>Dibuat dengan</strong>
+ <p>Pilih beberapa aplikasi sesuai urutan yang diinginkan. Klik lagi untuk melepas. Logo kustom bisa ditambahkan melalui Tools I Use.</p>
+ <div class="appmarks">${selected.map(option).join('')}</div>
+ <details><summary>Pilih aplikasi</summary>
+ ${[...new Set(allApps.map(t=>t.group))].map(g=>`<h4>${e(g||'Logo kustom')}</h4><div class="appmarks">${allApps.filter(t=>t.group===g).map(option).join('')}</div>`).join('')}</details></div>`
+}
 function project(){
  const p='works.'+editing,w=get(p),c=d.categories.find(c=>c.id===w.category);
  return `<div class="row">${btn('back','← Daftar karya')}${btn('preview','Pratinjau karya')}</div>
@@ -139,6 +151,7 @@ function project(){
  <details><summary>English</summary>${text(p+'.titleEn','Judul (EN)')}${text(p+'.descEn','Deskripsi (EN)','textarea')}</details>
  <label>Tag, pisahkan dengan koma<input id="tags" value="${e(w.tags.join(', '))}"></label>
  <div class="row tags">${d.tags.map((t,i)=>btn('tag',t,i,w.tags.includes(t)?'active':'')).join('')}</div>
+ ${pickApps(w)}
  ${fileBox(p+'.cover','Sampul karya')}
  <div class="pane"><h3>Isi proyek</h3><p>Pilih beberapa media sekaligus. Maksimal 60 MB per file. JPG, PNG, GIF, WebP, MP3, M4A, WAV, OGG, MP4 atau WebM.</p>
  <div class="row"><label class="upload">Unggah media<input type="file" multiple data-upload="${p}.media" accept="image/*,audio/*,video/*"></label>${btn('pick','Pustaka',p+'.media')}${btn('link','+ Tautan atau YouTube')}</div>
@@ -406,6 +419,7 @@ $('#editor').onchange=ev=>{
 function removeOrMove(act,key){
  const [p,n]=key.split(':'),i=+n,a=get(p),item=a[i],isCat=p==='categories'||p.endsWith('.subs');
  if(act==='delete'){
+  if(p==='software'&&d.works.some(w=>w.apps?.includes('custom:'+item.id)))return note('Lepas logo dari karya yang memakainya terlebih dahulu.',true);
   if(isCat&&d.works.some(w=>p==='categories'?w.category===item.id:w.category===d.categories[index].id&&w.sub===item.id))return note('Masih dipakai. Pindahkan karya ke kategori lain dahulu.',true);
   if(!confirm('Hapus '+(item.name||item.label||item.title||'entri ini')+'? Tekan Simpan untuk menerapkan.'))return;
   a.splice(i,1);if(['categories','objects'].includes(p))index=Math.max(0,Math.min(i,a.length-1))
@@ -417,6 +431,18 @@ function removeOrMove(act,key){
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-act]');if(!button||busy)return;
  const {act:a,v}=button.dataset,i=+v;
+ if(a==='workApp'){
+  const w=d.works[editing],keys=w.apps??=[],pos=keys.indexOf(v);
+  if(pos===-1)keys.push(v);else keys.splice(pos,1);
+  const old=$('#workApps'),open=old.querySelector('details').open,inside=!!button.closest('details'),top=button.getBoundingClientRect().top;
+  old.outerHTML=pickApps(w);
+  $('#workApps details').open=open;
+  if(inside){
+   const next=all('#workApps details button').find(b=>b.dataset.v===v);
+   if(next){next.focus({preventScroll:true});scrollBy({top:next.getBoundingClientRect().top-top,behavior:'instant'})}
+  }
+  change();return
+ }
  if(a==='tryFx'){
   if(!d.fx.volume)return note('Naikkan volume untuk mendengar pratinjau.');
   playClick(d.fx.custom?d.fx.audio:'',d.fx.volume).catch(()=>note('Suara gagal diputar.',true));return
