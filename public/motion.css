@@ -1,0 +1,52 @@
+/* Public portfolio only. Keep the layout usable before JS and when motion is disabled. */
+:root{--nav-size:88px;--settle:cubic-bezier(.2,.8,.2,1);scroll-padding-top:calc(var(--nav-size) + 12px)}
+@media(max-width:740px){:root{--nav-size:70px}}
+header{position:sticky;top:0;background:var(--bg)}
+header.scrolled{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(19px) saturate(125%);-webkit-backdrop-filter:blur(19px) saturate(125%)}
+h1>span{display:block}
+nav summary.active{color:var(--text);position:relative}
+#menu{max-height:calc(100dvh - var(--nav-size) - 22px);overflow:auto}
+@media(max-width:740px){#menu{max-height:min(40dvh,calc(100dvh - 265px))}nav.open{max-height:calc(100dvh - 82px);overflow:auto}}
+@keyframes arrive{
+ from{opacity:0;transform:translateY(24px);filter:blur(8px)}
+ to{opacity:1;transform:translateY(0);filter:blur(0)}
+}
+@keyframes stage-in{from{opacity:0;scale:.89;filter:blur(7px)}to{opacity:1;scale:1;filter:blur(0)}}
+@keyframes pop-in{from{transform:scale(.955) translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+@keyframes backdrop-in{from{background:transparent;backdrop-filter:blur(0)}}
+@media(min-width:741px) and (prefers-reduced-motion:no-preference){
+ .scene[data-pinned] .hero{min-height:min(85svh,calc(100svh - var(--nav-size)))}
+ .scene[data-pinned] .stage{height:min(100%,clamp(440px,45vw,650px));bottom:0;margin-block:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+ header{transition:background-color .3s ease,backdrop-filter .3s ease}
+ .words .eyebrow,.words h1>span,.words #bio,.words .actions{animation:arrive .9s var(--settle) backwards}
+ .words h1>span:first-child{animation-delay:.05s}.words h1>span:last-child{animation-delay:.18s}
+ .words #bio{animation-delay:.32s}.words .actions{animation-delay:.42s}
+ .stage{animation:stage-in .89s var(--settle) .12s backwards}
+ .scene[data-pinned]::after{content:"";display:block;height:var(--travel)}
+ .scene[data-pinned] .hero{position:sticky;top:var(--pin-top)}
+ .scene[data-pinned] .hero .stage{transform-origin:center center}
+ .art-controls{white-space:nowrap}
+ #shapeName{display:inline-block}
+ #shape:hover .next{transform:translateX(3px)}
+ .next,.circle,.tile,.links a,.layout button,.bar a,summary svg,.actions a{transition:color .22s,background-color .3s,border-color .25s,transform .25s var(--settle),box-shadow .25s}
+ #menu,nav.open{animation:pop-in .32s var(--settle);transform-origin:50% 0}
+ dialog[open]::backdrop{animation:backdrop-in .32s ease-out}
+ .tile{position:relative}
+ .tile .pic>*{transition:transform .65s var(--settle)}
+ @media (hover:hover) and (pointer:fine){
+ .tile:hover,.links a:hover{transform:translateY(-2px)}
+ .btn:hover svg{transform:translateY(2px)}
+ .btn svg{transition:transform .35s var(--settle)}
+ .circle:hover{transform:scale(1.065)}
+ }
+ .circle:active,.layout button:active,.btn:active,.tile:active{transform:scale(.975)}
+ .tile:focus-visible,.tabs a:focus-visible{opacity:1!important;filter:none!important;translate:none!important}
+ .tile .pic>svg [data-move]{transform-box:fill-box;transform-origin:center}
+}
+@media(prefers-reduced-motion:reduce){
+ .scene::after{display:none!important}
+ .tile:hover .pic>*,.tile:hover .go,.btn:hover{transform:none}
+ .tile:hover .go{transform:rotate(-43deg)}
+}

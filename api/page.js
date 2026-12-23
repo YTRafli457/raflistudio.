@@ -1,0 +1,86 @@
+import {read,visible} from '../lib/core.js';
+import {fields} from '../public/model.js';
+import {e,external,cover,object,social,glyph,tile,detail,lightbox,opt} from '../public/view.js';
+const base='https://raflistudio.vercel.app';
+const nav=(path,name,page)=>`<a href="${path}" ${page===path?'class="active" aria-current="page"':''}>${name}</a>`;
+const contact=d=>!d.hidden.includes('contact')&&(d.links.length||d.email||d.whatsapp);
+function end(d){
+ const links=d.links.map(social).join('');
+ return `<div id="kontak" class="wrap">
+ ${links?`<section class="block border reveal"><h2>Find me <em>online.</em></h2><div class="socials">${links}</div></section>`:''}
+ ${contact(d)?`<section class="block border connect reveal"><h2>Let’s create something <em>together.</em></h2><div class="actions">
+ ${d.email?`<a class="btn" href="mailto:${e(d.email)}">${e(d.email)} ↗</a><button id="copy" data-mail="${e(d.email)}">Salin email</button>`:''}
+ ${d.whatsapp?`<a class="btn" ${external} href="https://wa.me/${d.whatsapp}">WhatsApp ↗</a>`:''}
+ ${!d.email&&!d.whatsapp?`<a class="btn" href="${e(d.links[0].url)}" ${external}>Hubungi via ${e(d.links[0].title)} ↗</a>`:''}</div></section>`:''}</div>
+ ${d.hidden.includes('foot')?'':`<footer class="wrap border"><span>© ${new Date().getFullYear()} ${e(d.footer||d.brand)} · ${e(d.brand)}</span><a href="#atas">Kembali ke atas ↑</a></footer>`}`
+}
+function home(d){
+ const has=d.objects.length,selected=d.works.filter(w=>w.featured);
+ const parts=d.title.split(' '),last=parts.length>1?parts.pop():'',first=parts.shift();
+ return `<div class="scene"><section class="hero wrap ${has?'':'solo'}">
+ <div class="words">${d.tagline?`<div class="eyebrow"><svg class="signal" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M1.2 9V15M6.6 5V19M12 1V23M17.4 5.5V18.5M22.8 9V15"/></svg>${e(d.tagline)}</div>`:''}
+ <h1><span>${e(first)}</span>${last?`<span>${e(parts.join(' '))} <em>${e(last)}</em></span>`:''}</h1>
+ <p id="bio">${e(d.bio)}</p><div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div></div>
+ ${has?`<div class="stage" aria-label="Objek kreatif"><div class="aura"></div><div class="board">${d.objects.map(object).join('')}</div>
+ <div class="art-controls"><button id="motion" aria-label="Jeda animasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button><button id="shape" title="Ganti fokus visual"><span id="shapeName">${e(d.objects[0].label)}</span><span class="next">→</span></button></div></div>`:''}</section></div>
+ <div class="wrap" id="karya">${!d.hidden.includes('selected')&&selected.length?`<section class="block border reveal"><div class="sectiontitle"><h2>Selected <em>Works.</em></h2><a href="/works">View All Works ↗</a></div><div class="cards selected">${selected.map(w=>tile(w,d)).join('')}</div></section>`:''}
+ ${!d.hidden.includes('explore')&&d.categories.length?`<section class="block border reveal"><h2>Eksplorasi <em>bidang.</em></h2><div class="browse">${d.categories.map(c=>`<a href="/works?cat=${c.id}"><span>${glyph(c.icon)}</span>${e(c.name)} <small>${d.works.filter(w=>w.category===c.id).length} karya ↗</small></a>`).join('')}</div></section>`:''}</div>`
+}
+function about(d){
+ return `<div class="wrap block profile"><div class="eyebrow">${e(d.intro||'About Me')}</div><h1>${e(d.name||d.header)}</h1>
+ <div class="profilebody">${d.portrait?`<img src="${e(d.portrait)}" alt="${e(d.name)}">`:''}
+ <div>${d.about?`<p class="lead">${e(d.about)}</p>`:''}
+ ${Object.entries(fields).slice(3).map(([k,name])=>d[k]?`<section class="fact reveal"><h3>${name}</h3><p>${e(d[k])}</p></section>`:'').join('')}
+ <div class="actions"><a class="btn" href="/works">Lihat karya ↗</a>${contact(d)?'<a href="#kontak">Hubungi aku ↓</a>':''}</div></div></div></div>`
+}
+function works(d){
+ return `<section class="wrap block collection">
+ <div class="sectiontitle"><h1>All <em>Works.</em></h1><div class="layout"><button id="grid" class="chosen" aria-label="Kotak" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button><button id="list" aria-label="Daftar" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div>
+ <div class="chips" id="filters"><a href="/works" data-key="">All Works</a>${d.categories.map(c=>`<a data-key="${c.id}" href="/works?cat=${c.id}">${e(c.name)}</a>`).join('')}</div>
+ <div class="search"><input id="q" type="search" aria-label="Cari karya" placeholder="Cari judul atau kata kunci…">
+ <select id="sub" hidden aria-label="Subkategori"><option value="">Semua subkategori</option>${d.categories.flatMap(c=>c.subs.map(s=>`<option data-parent="${c.id}" value="${s.id}">${e(s.name)}</option>`)).join('')}</select>
+ <select id="tag" aria-label="Tag" ${d.tags.length?'':'hidden'}><option value="">Semua tag</option>${d.tags.map(t=>opt(t,t)).join('')}</select>
+ <select id="sort" aria-label="Urutan"><option value="">Urutan studio</option><option value="az">Judul A–Z</option><option value="new">Tahun terbaru</option><option value="old">Tahun terlama</option></select></div>
+ <div id="count" role="status">${d.works.length} karya</div>
+ <div id="gallery" class="cards">${d.works.map(w=>tile(w,d)).join('')}</div>
+ <p id="empty" ${d.works.length?'hidden':''}>${d.works.length?'Belum ada karya yang cocok. <a href="/works">Hapus filter ↗</a>':'Belum ada karya yang dipublikasikan.'}</p></section>`
+}
+function single(d,w){
+ const n=d.works.length,i=d.works.indexOf(w);
+ const related=d.works.filter(a=>a!==w&&a.category===w.category).slice(0,3);
+ return `<div class="wrap block"><a class="back" href="/works">← Kembali ke portofolio</a>${detail(w,d)}
+ ${n>1?`<div class="neighbors"><a href="/works/${d.works[(i+n-1)%n].id}">← Sebelumnya</a><a href="/works/${d.works[(i+1)%n].id}">Berikutnya →</a></div>`:''}
+ ${related.length?`<h2>Karya <em>terkait</em></h2><div class="cards">${related.map(a=>tile(a,d)).join('')}</div>`:''}</div>${lightbox}`
+}
+export default async function handler(req,res){
+ try{
+ res.setHeader('Cache-Control','private, no-store');
+ const path=new URL(req.url,'https://local').pathname;
+ const page=path==='/api/page'?String(req.query?.route||'home'):path.slice(1)||'home';
+ if(page==='robots.txt')return res.setHeader('Content-Type','text/plain; charset=utf-8'),res.end('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/site\nDisallow: /api/library\nSitemap: '+base+'/sitemap.xml');
+ const d=visible(await read());
+ if(page==='sitemap.xml'){
+  res.setHeader('Content-Type','application/xml; charset=utf-8');return res.end('﻿<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/works','/about',...d.works.map(w=>'/works/'+w.id)].map(p=>'<url><loc>'+base+p+'</loc></url>').join('')+'</urlset>')
+ }
+ const project=d.works.find(w=>page==='works/'+w.id);
+ const here=page==='home'?'/':page==='about'?'/about':'/works';
+ const missing=!['home','about','works'].includes(page)&&!project;
+ const canonical=base+here+(project?'/'+project.id:'');
+ const title=(project?.title||(page==='home'?d.meta||d.name||d.header:page==='about'?'About Me':missing?'Tidak ditemukan':'Works'))+' — '+d.brand;
+ const desc=(project?.desc||(page==='about'?d.about:'')||d.description||d.bio).slice(0,200);
+ const image=(project&&cover(project))||d.og||cover(d.works.find(w=>w.featured)||{media:[]})||d.portrait||'/camera.webp';
+ const ld={'@context':'https://schema.org','@type':project?'CreativeWork':page==='about'?'ProfilePage':'WebPage',name:title,url:canonical,description:desc,image:base+image};
+ if(page==='about')ld.mainEntity={'@type':'Person',name:d.name||d.header,sameAs:d.links.map(a=>a.url)};
+ const html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>${e(title)}</title><meta name="description" content="${e(desc)}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><meta property="og:site_name" content="${e(d.brand)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}"><meta property="og:image" content="${e(base+image)}"><meta name="twitter:card" content="summary_large_image">
+ <link rel="icon" href="${e(d.favicon||'/icon.svg')}"><link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
+ <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>
+ <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><script type="module" src="/site.js"></script></head>
+ <body id="atas"><a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img src="/icon.svg" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
+ <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
+ <div class="tools"><button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
+ <main id="main">${missing?'<div class="block wrap"><h1>Karya tidak tersedia.</h1><a class="btn" href="/works">Lihat karya lain</a></div>':project?single(d,project):page==='about'?about(d):page==='works'?works(d):home(d)}</main>${end(d)}</body></html>`;
+ if(missing)res.statusCode=404;
+ res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)
+ }catch(err){console.error('page',err.name);res.status(503).end('Halaman belum dapat dimuat. Silakan coba lagi.')}
+}

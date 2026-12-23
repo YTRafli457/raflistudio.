@@ -1,5 +1,5 @@
 import {reconcile,chooseLocal} from './lib/reconcile.js';
-import {upload} from '@vercel/blob/client';
+
 import {fields,details,settings,sections,icons,initial,limits,publicWorks,prefix} from './public/model.js';
 import {logos} from './public/logos.js';
 import {e,opt,object,objectStyle,category,social,detail} from './public/view.js';
@@ -170,16 +170,17 @@ function drag(){
 async function loadLibrary(path){
  target=path;const picker=$('#picker'),area=path?picker:$('#panel');
  area.innerHTML='<p>Memuat pustaka…</p>';if(path)picker.showModal();
- const entries=[];let cursor='';
+ const entries=[];let cursor='',warning='';
  try{
   do{
    const page=await api(null,'/api/library?cursor='+encodeURIComponent(cursor));
-   entries.push(...page.files);cursor=page.cursor
+   warning=page.warning||warning;entries.push(...page.files);cursor=page.cursor
   }while(cursor);
   if(!path&&tab!=='library')return;
+  entries.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
   files=entries.filter(f=>!path||path.endsWith('.media')||f.type==='image'&&(!path.startsWith('objects.')||/\.(webp|png|jpg)$/.test(f.id)));
   area.innerHTML=`${path?btn('close','Tutup'):'<label class="upload">Unggah file<input type="file" multiple data-upload="library" accept="image/*,audio/*,video/*"></label>'}
-  <p>${files.length} file · ${(files.reduce((s,f)=>s+f.size,0)/1048576).toFixed(2)} MB. File yang dipakai, termasuk di draf, tidak dapat dihapus.</p>
+  ${warning?`<p role="alert">${e(warning)}</p>`:''}<p>${files.length} file · ${(files.reduce((s,f)=>s+f.size,0)/1048576).toFixed(2)} MB. File yang dipakai, termasuk di draf, tidak dapat dihapus.</p>
   <div class="lib">${files.map((f,i)=>`<div class="pane">${sample(f)}<small>${e(f.id.slice(0,8))} · ${e(f.id.split('.').pop().toUpperCase())} · ${Math.ceil(f.size/1024).toLocaleString('id-ID')} KB</small>
   ${path?btn('reuse','Pilih file',i):f.used?'Sedang dipakai':btn('remove','Hapus permanen',i,'danger')}</div>`).join('')}</div>`
  }catch(err){area.textContent=err.message;if(path)area.insertAdjacentHTML('beforeend',btn('close','Tutup'))}
@@ -199,15 +200,36 @@ function attach(path,f){
  else bind(path,f.src);
  change()
 }
+async function uploadCloud(id,file){
+ const endpoint='/api/upload?id='+encodeURIComponent(id);
+ let url=endpoint,body=file,fields;
+ if(file.size>4*1024*1024){
+  ({url,fields}=await api({action:'sign',size:file.size},endpoint));
+  body=new FormData();
+  for(const [k,v] of Object.entries(fields))body.append(k,v);
+  body.append('file',file)
+ }
+ return new Promise((resolve,reject)=>{
+  const req=new XMLHttpRequest();
+  req.open('POST',url);req.responseType='json';req.timeout=600000;
+  if(!fields){req.setRequestHeader('content-type','application/octet-stream');req.setRequestHeader('x-rafli','admin')}
+  req.upload.onprogress=ev=>{if(ev.lengthComputable)note('Unggah '+file.name+' · '+Math.round(ev.loaded*100/ev.total)+'%')};
+  req.onerror=req.ontimeout=req.onabort=()=>reject(Error('Unggahan terputus. Coba lagi.'));
+  req.onload=()=>{
+   const r=req.response;
+   if(req.status===200&&(fields?r?.public_id===fields.public_id&&r.type==='authenticated'&&r.bytes===file.size:r?.ok))return resolve();
+   reject(Error(!fields&&typeof r?.error==='string'?r.error:'Cloudinary menolak unggahan. Periksa ukuran, format, dan batas akun.'))
+  };
+  req.send(body)
+ })
+}
 async function uploadFiles(path,input){
  for(const f of Array.from(input.files)){
   if(!Object.hasOwn(mime,f.type)||(!path.endsWith('.media')&&path!=='library'&&!f.type.startsWith('image/'))||(path.startsWith('objects.')&&!['image/png','image/webp'].includes(f.type)))throw Error('Format file tidak sesuai.');
   if(!f.size||f.size>60*1024*1024)throw Error('File kosong atau lebih dari 60 MB.');
-  const id=uid()+'.'+mime[f.type];
+  const id='cl-'+uid()+'.'+mime[f.type];
   note('Mengunggah '+f.name+'…');
-  try{
-   await upload('karya/'+id,f,{access:'private',handleUploadUrl:'/api/upload',headers:{'x-rafli':'admin'},contentType:f.type,multipart:f.size>8*1024*1024,onUploadProgress:p=>note('Unggah '+f.name+' · '+Math.round(p.percentage)+'%')})
-  }catch{throw Error('Gagal mengunggah. Periksa sesi atau koneksi dan coba lagi.')}
+  await uploadCloud(id,f);
   attach(path,{src:prefix+id,type:f.type.split('/')[0]})
  }
  note('Unggahan selesai.'+(path==='library'?'':' Simpan perubahan untuk menerapkan.'))

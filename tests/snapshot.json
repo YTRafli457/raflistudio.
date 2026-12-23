@@ -1,0 +1,26 @@
+{
+  "works": [
+    {
+      "title": "POSTER LOMBA DIESNATALIS HIMMAN KE-7",
+      "category": 2,
+      "type": "image",
+      "desc": "I LIKE MINECRAFT",
+      "src": "/api/media?id=93969332f7d04c788267510aea5c7b96.jpg",
+      "cover": ""
+    }
+  ],
+  "links": [
+    {
+      "title": "Instagram",
+      "url": "https://www.instagram.com/raaflyfrds/"
+    },
+    {
+      "title": "Youtube",
+      "url": "https://www.youtube.com/c/rafli457"
+    }
+  ],
+  "bio": "",
+  "about": "",
+  "version": "\"981fe67f0d9764799b50e7f5934a28ba\"",
+  "admin": false
+}

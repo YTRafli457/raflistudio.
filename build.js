@@ -1,5 +1,8 @@
 import {build} from 'esbuild';
-import {copyFileSync} from 'node:fs';
+import {copyFileSync,existsSync} from 'node:fs';
+for(const file of ['api/page.js','lib/core.js','public/model.js','public/mic.webp','public/camera.webp']){
+ if(!existsSync(file))throw Error('Berkas proyek hilang: '+file+'. Sertakan folder api, lib, dan public secara utuh.');
+}
 for (const [root,name,variant] of [['@fontsource-variable','manrope','wght-normal'],['@fontsource','instrument-serif','400-italic'],['@fontsource','ibm-plex-mono','400-normal']]) {
  const dir='node_modules/'+root+'/'+name+'/';
  copyFileSync(dir+'files/'+name+'-latin-'+variant+'.woff2','public/'+name+'.woff2');

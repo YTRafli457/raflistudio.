@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Studio Rafli — Kelola portofolio</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/admin.css"><script defer src="/admin.js?v=cloud1"></script></head>
+<body><header class="wrap bar"><a class="logo" href="/"><img src="/icon.svg" alt="" width="35" height="35">Rafli Firdaus<span>.</span></a><a href="/" target="_blank" rel="noopener">Lihat situs →</a></header>
+<main class="wrap manage">
+<form id="login" class="panel">
+<div class="eyebrow">Studio pribadi</div><h2>Halo, <em>Rafli.</em></h2>
+<p>Kode masuk ada di proyek <b>raflistudio</b>. Di <a href="https://vercel.com/rafli-firdaus/raflistudio/settings/environment-variables" target="_blank" rel="noreferrer">pengaturan Vercel →</a>, salin nilai <b>KODE_ADMIN</b>. Simpan kode ini untuk dirimu sendiri.</p>
+<label>Kode masuk<input id="code" type="password" autocomplete="current-password" required placeholder="Tempel kode di sini"></label><button class="btn">Masuk ke studio →</button></form>
+<div id="studio" hidden>
+<div class="dash"><div class="rail"><div id="tabs" role="navigation" aria-label="Kelola studio"></div><button id="logout">Keluar</button></div>
+<div class="workarea"><div class="sectiontitle"><h2 id="heading"></h2></div>
+<form id="editor"><div id="panel"></div><div class="savebar"><button id="save" class="btn" type="submit">Simpan perubahan</button><span id="dirty"></span></div></form></div></div></div>
+</main>
+<dialog id="picker" aria-label="Pilih media"></dialog><dialog id="preview" aria-label="Pratinjau karya"></dialog><dialog id="lightbox" aria-label="Galeri layar penuh"><div><button aria-label="Sebelumnya">←</button><span></span><button aria-label="Berikutnya">→</button><button aria-label="Tutup">×</button></div><img alt=""></dialog>
+<dialog id="conflict" aria-labelledby="conflictTitle"><form id="conflictForm">
+<h3 id="conflictTitle">Pilih versi yang ingin disimpan</h3>
+<p>Bagian ini berubah sejak kamu membukanya. Pilih salah satu untuk tiap bagian. Perubahan lain tetap digabungkan.</p>
+<div id="differences"></div><div class="row"><button type="submit" class="btn">Simpan pilihan</button><button type="button" id="keepEditing">Kembali mengedit</button></div>
+</form></dialog>
+<div role="status" id="msg" hidden></div></body></html>
