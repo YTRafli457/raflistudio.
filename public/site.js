@@ -61,3 +61,24 @@ if(location.hash.startsWith('#karya/')){
  const a=['Voice Actor','Meme','Desain Grafis','Fotografi','Videografi','Video Editing','Lainnya'].map(encodeURIComponent).indexOf(location.hash.slice(7));
  location.replace('/works?cat='+(['voice','creative','design','photo','video','video','creative'][a]||''))
 }
+
+const letter=$('#letter');
+if(letter){
+ const brief=$('#brief');
+ brief.oninput=()=>brief.setCustomValidity('');
+ letter.onsubmit=event=>{
+  event.preventDefault();
+  if(!brief.value.trim()){
+   brief.setCustomValidity('Tulis pesanmu dulu.');brief.reportValidity();return
+  }
+  const via=(event.submitter||letter.querySelector('button')).dataset;
+  const name=$('#sender').value.trim(),reply=$('#reply').value.trim();
+  const message=['Halo Rafli, aku '+name+'.','',brief.value.trim()];
+  if(reply)message.push('','Email untuk balasan: '+reply);
+  const body=encodeURIComponent(message.join('\r\n'));
+  if(via.wa)window.open('https://wa.me/'+via.wa+'?text='+body,'_blank','noopener,noreferrer');
+  else location.href='mailto:'+via.email+'?subject='+encodeURIComponent('Kolaborasi dengan '+name)+'&body='+body
+ };
+ $('#direct').hidden=true;
+ letter.hidden=false
+}

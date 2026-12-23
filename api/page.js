@@ -1,17 +1,41 @@
+import {logos} from '../public/logos.js';
 import {read,visible} from '../lib/core.js';
 import {fields} from '../public/model.js';
 import {e,external,cover,object,social,glyph,tile,detail,lightbox,opt} from '../public/view.js';
 const base='https://raflistudio.vercel.app';
 const nav=(path,name,page)=>`<a href="${path}" ${page===path?'class="active" aria-current="page"':''}>${name}</a>`;
 const contact=d=>!d.hidden.includes('contact')&&(d.links.length||d.email||d.whatsapp);
+function inquiry(d){
+ const wa=d.whatsapp,mail=d.email;
+ if(!wa&&!mail)return `<section class="block border connect reveal"><h2>Yuk, <em>ngobrol.</em></h2><div class="actions"><a class="btn" href="${e(d.links[0].url)}" ${external}>Hubungi via ${e(d.links[0].title)} ↗</a></div></section>`;
+ const icon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+ const envelope=icon('M2 5h20v14H2z M2 6l10 7 10-7');
+ return `<section class="block border connect inquiry reveal" aria-labelledby="pitch">
+ <div class="pitch"><h2 id="pitch">Punya ide?<br><em>Yuk, ngobrol!</em></h2>
+ <p>Ceritakan proyekmu, dari konsep visual sampai karakter yang butuh suara.</p>
+ ${mail?`<button type="button" id="copy" data-mail="${e(mail)}">Salin email</button>`:''}</div>
+ <form class="letter" id="letter" hidden>
+ <h3>Kirim pesan</h3>
+ <label>${icon('M5 21v-2a7 5 0 0 1 14 0v2 M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0')} Nama
+ <input id="sender" autocomplete="name" placeholder="Rusdi Barbershop" maxlength="70" required pattern=".*\\S.*"></label>
+ <label>${envelope} Email <small>(opsional)</small>
+ <input id="reply" type="email" autocomplete="email" placeholder="jmk48group@example.com" maxlength="120"></label>
+ <label>${icon('M4 4h16v13H9l-5 4z')} Pesan
+ <textarea id="brief" rows="4" maxlength="650" required placeholder="Aku butuh voice over untuk video 30 detik…"></textarea></label>
+ <div class="sendways">
+ ${wa?`<button class="btn" type="submit" data-wa="${e(wa)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" stroke="none" d="${logos.whatsapp}"/></svg>WhatsApp ${icon('M5 19L19 5M6 5h13v13')}</button>`:''}
+ ${mail?`<button class="btn" type="submit" data-email="${e(mail)}">${envelope} Email ${icon('M5 19L19 5M6 5h13v13')}</button>`:''}
+ </div>
+ <small>Pesan akan terbuka di aplikasi${wa&&mail?' pilihanmu':wa?' WhatsApp':' email'}. Periksa dulu, lalu tekan Kirim di sana.</small>
+ </form>
+ <div id="direct" class="actions">${wa?`<a class="btn" ${external} href="https://wa.me/${e(wa)}">WhatsApp ↗</a>`:''}${mail?`<a class="btn" href="mailto:${e(mail)}">Email ↗</a>`:''}</div>
+ </section>`
+}
 function end(d){
  const links=d.links.map(social).join('');
  return `<div id="kontak" class="wrap">
- ${links?`<section class="block border reveal"><h2>Find me <em>online.</em></h2><div class="socials">${links}</div></section>`:''}
- ${contact(d)?`<section class="block border connect reveal"><h2>Let’s create something <em>together.</em></h2><div class="actions">
- ${d.email?`<a class="btn" href="mailto:${e(d.email)}">${e(d.email)} ↗</a><button id="copy" data-mail="${e(d.email)}">Salin email</button>`:''}
- ${d.whatsapp?`<a class="btn" ${external} href="https://wa.me/${d.whatsapp}">WhatsApp ↗</a>`:''}
- ${!d.email&&!d.whatsapp?`<a class="btn" href="${e(d.links[0].url)}" ${external}>Hubungi via ${e(d.links[0].title)} ↗</a>`:''}</div></section>`:''}</div>
+ ${contact(d)?inquiry(d):''}
+ ${links?`<section class="block border reveal"><h2>Find me <em>online.</em></h2><div class="socials">${links}</div></section>`:''}</div>
  ${d.hidden.includes('foot')?'':`<footer class="wrap border"><span>© ${new Date().getFullYear()} ${e(d.footer||d.brand)} · ${e(d.brand)}</span><a href="#atas">Kembali ke atas ↑</a></footer>`}`
 }
 function home(d){
