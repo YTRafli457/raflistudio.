@@ -18,10 +18,6 @@ Portofolio Muhammad Rafli Firdaus. Situs publik tersedia di [raflistudio.vercel.
 
 Jalankan `npm ci`, lalu pasang Python Playwright dan Chromium di lingkungan pengujian. Jalankan `bash tests/check.sh` dari akar proyek. Gunakan variabel opsional `CHROME_PATH` jika sudah memiliki executable Chromium. Tes menggunakan server lokal di 127.0.0.1 port 4281 dan penyimpanan simulasi dalam memori. Skrip membuat kode tes sementara dan menghapusnya saat selesai. Skrip UI menulis tangkapan layar pengujian ke direktori induk proyek.
 
-## Pemulihan
-
-Di Vercel, pilih proyek yang sama dan buka Deployments. Rilis sebelum perluasan adalah `dpl_B2wKzagbWSTjBti7cZVUyrFQQmAF`. Jika dibutuhkan, pilih deployment tersebut sebagai tujuan rollback. Simpan dulu salinan privat kedua dokumen data dan folder media. Setelah rollback, admin lama hanya mengenali data versi pertama. Jangan mengedit dua versi bersamaan. Kembalikan kode versi kedua untuk memuat kembali dokumen versi kedua. Rollback kode tidak memulihkan media yang sudah dihapus permanen.
-
 
 ## Perbaikan admin versi 2.1
 
