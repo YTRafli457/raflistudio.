@@ -1,4 +1,5 @@
-package app.raflistudio.mobile;
+package app.raflistudio.secure;
+import android.hardware.biometrics.BiometricPrompt;
 import android.app.*;
 import android.os.*;
 import android.content.*;
@@ -75,8 +76,9 @@ public final class Main extends Activity {
      if(pending!=null||output!=null){result.cancel();return true;}
      String name=val.replaceAll("[^a-zA-Z0-9._-]","_");
      String type=MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(name.lastIndexOf('.')+1).toLowerCase(Locale.US));
+     if(name.endsWith(".vcf"))type="text/vcard";
      if(type==null&&name.endsWith(".json"))type="application/json";
-     if(type==null||!(type.startsWith("image/")||type.equals("application/json")||type.equals("application/pdf"))||name.length()>150){result.cancel();return true;}
+     if(type==null||!(type.startsWith("image/")||type.equals("application/json")||type.equals("text/vcard")||type.equals("application/pdf"))||name.length()>150){result.cancel();return true;}
      pending=result;
      try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE,name),11);}
      catch(ActivityNotFoundException e){pending=null;result.cancel();toast("Penyimpanan tidak tersedia.");}
@@ -95,7 +97,43 @@ public final class Main extends Activity {
     return true;
    }
   });
-  web.loadUrl(HOME);
+  getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  gate=new Button(this);gate.setText("Buka Rafli Studio");gate.setOnClickListener(v->unlock());
+  root.addView(gate,-1,-2);lock();
+ }
+ Button gate;
+ boolean locked=true,loaded=false,asking=false;
+ CancellationSignal cancel;
+ int generation;
+ void lock(){
+  locked=true;generation++;
+  web.setVisibility(View.GONE);gate.setVisibility(View.VISIBLE);
+  if(cancel!=null)cancel.cancel();
+  asking=false;
+ }
+ void unlock(){
+  if(!locked||asking||isFinishing())return;
+  if(!getSystemService(KeyguardManager.class).isDeviceSecure()){
+   toast("Aktifkan PIN atau kunci layar Android terlebih dahulu.");return;
+  }
+  int ticket=++generation;
+  cancel=new CancellationSignal();asking=true;
+  BiometricPrompt.Builder builder=new BiometricPrompt.Builder(this).setTitle("Buka Rafli Studio").setSubtitle("Gunakan biometrik atau kunci layar perangkat");
+  if(Build.VERSION.SDK_INT>=30)builder.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG|android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+  else builder.setDeviceCredentialAllowed(true);
+  builder.build().authenticate(cancel,getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){
+   @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){
+    if(generation!=ticket||isFinishing()||isDestroyed())return;
+    locked=false;asking=false;gate.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);
+    if(!loaded){loaded=true;web.loadUrl(HOME);}
+   }
+   @Override public void onAuthenticationError(int error,CharSequence text){if(generation==ticket){asking=false;toast(text.toString());}}
+  });
+ }
+ protected void onResume(){super.onResume();if(locked)unlock();}
+ protected void onStop(){
+  if(!locked)lock();
+  super.onStop();
  }
  void closeStream(){if(output!=null)try{output.close();}catch(IOException ignored){}output=null;}
  protected void onActivityResult(int code,int status,Intent data){
@@ -119,6 +157,7 @@ public final class Main extends Activity {
   }
  }
  @Override public void onBackPressed(){
+  if(locked){finish();return;}
   web.evaluateJavascript("(()=>{const d=[...document.querySelectorAll('dialog[open]')].pop();if(!d)return false;if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true})()",v->{
    if("true".equals(v))return;
    if(web.canGoBack())web.goBack();
@@ -127,6 +166,7 @@ public final class Main extends Activity {
  }
  protected void onPause(){CookieManager.getInstance().flush();super.onPause();}
  protected void onDestroy(){
+  lock();
   if(picker!=null)picker.onReceiveValue(null);
   if(pending!=null)pending.cancel();
   web.destroy();io.execute(this::closeStream);io.shutdown();super.onDestroy();
