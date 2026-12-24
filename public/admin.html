@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Studio Rafli — Kelola portofolio</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/admin.css?v=android1"><script defer src="/admin.js?v=android1"></script><link rel="stylesheet" href="/portfolio.css"><link rel="stylesheet" href="/image-editor.css"></head>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Studio Rafli — Kelola portofolio</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/admin.css?v=studio41"><script defer src="/admin.js?v=studio41"></script><link rel="stylesheet" href="/portfolio.css"><link rel="stylesheet" href="/image-editor.css"></head>
 <body><header class="wrap bar"><a class="logo" href="/"><img src="/icon.svg" alt="" width="35" height="35">Rafli Firdaus<span>.</span></a><a href="/" target="_blank" rel="noopener">Lihat situs →</a></header>
 <main class="wrap manage">
 <form id="login" class="panel">
@@ -8,9 +8,10 @@
 <label>Kode masuk<input id="code" type="password" autocomplete="current-password" required placeholder="Tempel kode di sini"></label><button class="btn">Masuk ke studio →</button></form>
 <div id="studio" hidden>
 <div class="dash"><div class="rail"><label id="jumpLabel">Buka bagian<select id="jumpPanel" aria-label="Buka bagian admin"></select></label><div id="tabs" role="navigation" aria-label="Kelola studio"></div><button id="logout">Keluar</button></div>
-<div class="workarea"><div role="navigation" id="fastNav" aria-label="Akses cepat"><button data-act="tab" data-v="home">Ringkasan</button><button data-act="tab" data-v="works">Karya</button><button data-act="tab" data-v="library">Pustaka</button><button data-act="tab" data-v="settings">Setelan</button></div><div class="sectiontitle"><h2 id="heading"></h2></div>
+<div class="workarea"><div role="navigation" id="fastNav" aria-label="Akses cepat"><button data-act="tab" data-v="home">Ringkasan</button><button data-act="tab" data-v="works">Karya</button><button data-act="tab" data-v="library">Pustaka</button><button data-act="tab" data-v="settings">Setelan</button></div><div class="sectiontitle"><h2 id="heading"></h2><button type="button" data-act="sitePreview">Live Preview ↗</button></div>
 <form id="editor"><div id="panel"></div><div class="savebar"><button id="save" class="btn" type="submit">Simpan perubahan</button><span id="dirty"></span></div></form></div></div></div>
 </main>
+<dialog id="sitePreview"><div class="row"><select id="livePage" aria-label="Halaman"></select><select id="liveSize" aria-label="Lebar"><option value="100%">Layar penuh</option><option value="390px">HP</option><option value="768px">Tablet</option></select><button id="liveClose" type="button">Tutup</button><small id="liveStatus"></small></div><iframe id="liveFrame" title="Pratinjau draf"></iframe></dialog>
 <dialog id="picker" aria-label="Pilih media"></dialog><dialog id="preview" aria-label="Pratinjau karya"></dialog><dialog id="lightbox" aria-label="Galeri layar penuh"><div><button aria-label="Sebelumnya">←</button><span></span><button aria-label="Berikutnya">→</button><button aria-label="Tutup">×</button></div><img alt=""></dialog>
 <dialog id="conflict" aria-labelledby="conflictTitle"><form id="conflictForm">
 <h3 id="conflictTitle">Pilih versi yang ingin disimpan</h3>
@@ -18,3 +19,4 @@
 <div id="differences"></div><div class="row"><button type="submit" class="btn">Simpan pilihan</button><button type="button" id="keepEditing">Kembali mengedit</button></div>
 </form></dialog>
 <div role="status" id="msg" hidden></div></body></html>
+

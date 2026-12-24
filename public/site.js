@@ -10,6 +10,7 @@ function menu(open){nav.classList.toggle('open',open);hamburger.setAttribute('ar
 hamburger.onclick=()=>menu(!nav.classList.contains('open'));
 document.addEventListener('click',e=>{if(!e.target.closest('#hamburger'))menu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+if(document.body.dataset.preview)document.addEventListener('submit',ev=>{ev.preventDefault();ev.stopImmediatePropagation()},true);
 function track(){
  header.classList.toggle('scrolled',scrollY>6);
  const contact=$('#nav a[href="#kontak"]');
@@ -50,7 +51,7 @@ if($('#gallery')){
   if(animate)list.slice(0,12).forEach(enter);
   const p=new URLSearchParams();
   for(const [k,v] of Object.entries({cat,sub:sub.value,q:q.value,sort:sort.value,tag:tag.value}))if(v)p.set(k,v);
-  history.replaceState(null,'','/works'+(p.size?'?'+p:''))
+  if(window.self===window.top)history.replaceState(null,'','/works'+(p.size?'?'+p:''))
  }
  all('#filters a').forEach(a=>a.onclick=e=>{if(e.ctrlKey||e.metaKey)return;e.preventDefault();cat=a.dataset.key;sub.value='';tag.value='';render()});
  sub.onchange=tag.onchange=sort.onchange=()=>render();

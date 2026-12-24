@@ -1,3 +1,4 @@
+import {compress} from './public/compress.js'
 import {editImage,decodeImage} from './public/image-editor.js';
 import {playClick,stopClick} from './public/click.js';
 import {catalog,mark} from './public/tool-icons.js';
@@ -8,15 +9,15 @@ import {logos} from './public/logos.js';
 import {appLogo,e,opt,object,objectStyle,category,social,detail} from './public/view.js';
 import {players} from './public/player.js';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
-const tabs={home:'Ringkasan',order:'Urutan beranda',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Demo & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',timeline:'Creative Journey',honors:'Certificates & Awards',settings:'Pengaturan',studio:'Tema, CV & Backup'};
+const tabs={home:'Ringkasan',history:'Riwayat versi',seo:'SEO Manager',digital:'Kartu digital',compressor:'Kompres media',order:'Urutan beranda',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Voice Booth & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',timeline:'Creative Journey',honors:'Certificates & Awards',settings:'Pengaturan',studio:'Tema, CV & Backup'};
 const states={draft:'Draf',published:'Publik',hidden:'Disembunyikan'};
-const mime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav','audio/ogg':'ogg','video/mp4':'mp4','video/webm':'webm'};
+const mime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','audio/webm':'weba','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav','audio/ogg':'ogg','video/mp4':'mp4','video/webm':'webm'};
 const uid=()=>crypto.randomUUID().replaceAll('-','');
 let d,original,tab='home',editing=-1,index=0,busy=false,dirty=false,timer,files=[],target,query='',filter='',group='';
 function note(message,err=false){
  clearTimeout(timer);const box=$('#msg');box.textContent=message;box.hidden=false;box.classList.toggle('err',err);timer=setTimeout(()=>box.hidden=true,err?8500:3600)
 }
-function change(value=true){dirty=value;$('#dirty').textContent=value?'Belum disimpan':''}
+function change(value=true){dirty=value;draftChange(value);$('#dirty').textContent=value?'Belum disimpan':''}
 window.onbeforeunload=ev=>{if(dirty){ev.preventDefault();ev.returnValue=true}};
 async function api(body,url='/api/site'){
  const r=await fetch(url,{method:body?'POST':'GET',headers:{'x-rafli':'admin','content-type':'application/json'},cache:'no-store',body:body?JSON.stringify(body):undefined});
@@ -40,13 +41,14 @@ async function start(){
  accept(await api(null,'/api/site?studio=1'));page(Object.hasOwn(tabs,target)?target:'home')
 }
 $('#login').onsubmit=ev=>{ev.preventDefault();run(async()=>{await api({action:'login',code:$('#code').value});$('#code').value='';await start()})};
-$('#logout').onclick=()=>{if(!dirty||confirm('Keluar tanpa menyimpan perubahan?'))run(async()=>{await api({action:'logout'});change(false);location.reload()})};
+$('#logout').onclick=()=>{if(confirm('Keluar dan hapus semua draf lokal di perangkat ini?'))run(async()=>{await api({action:'logout'});$('#sitePreview').close();clearTimeout(draftTimer);await draftOp('clear').catch(()=>{});change(false);location.reload()})};
 function discard(){
  if(dirty&&!confirm('Tinggalkan perubahan yang belum disimpan?'))return false;
  d=structuredClone(original);change(false);return true
 }
 function page(next){
- if(!discard())return;tab=next;index=0;editing=-1;query=filter=group='';render();scrollTo({top:0,behavior:'instant'})
+ if(!discard())return;
+ $('#sitePreview').close();tab=next;index=0;editing=-1;query=filter=group='';render();scrollTo({top:0,behavior:'instant'})
 }
 const bind=(path,v)=>{const keys=path.split('.'),final=keys.pop();keys.reduce((obj,k)=>obj[k],d)[final]=v};
 const get=path=>path.split('.').reduce((obj,k)=>obj?.[k],d);
@@ -142,12 +144,169 @@ async function loadUsage(refresh=false){
  }catch{stamp.textContent='Pemeriksaan gagal. Coba lagi nanti.'}
  finally{button.disabled=false}
 }
+const draftDB=new Promise((resolve,reject)=>{
+ const req=indexedDB.open('rafli-admin-drafts',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('drafts')
+ req.onsuccess=()=>resolve(req.result)
+ req.onerror=()=>reject(req.error)
+})
+draftDB.catch(()=>{})
+let draftId=uid(),draftTimer,editSeq=0
+async function draftOp(method,...args){
+ const db=await draftDB
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('drafts',method==='getAll'?'readonly':'readwrite')
+  const op=tx.objectStore('drafts')[method](...args)
+  tx.oncomplete=()=>resolve(op.result)
+  tx.onabort=()=>reject(tx.error)
+ })
+}
+async function writeDraft(){
+ clearTimeout(draftTimer)
+ if(!dirty||!d)return
+ const seq=editSeq
+ try{
+  await draftOp('put',{key:draftId,time:Date.now(),tab,editing,index,local:d,base:original},draftId)
+  if(dirty&&seq===editSeq)$('#dirty').textContent='Draf lokal ✓'
+ }catch{if(dirty)$('#dirty').textContent='Draf gagal · simpan manual'}
+}
+function draftChange(value){
+ clearTimeout(draftTimer);editSeq++;queuePreview()
+ if(value)draftTimer=setTimeout(writeDraft,500)
+ else{draftOp('delete',draftId).catch(()=>{});draftId=uid()}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)writeDraft()})
+window.addEventListener('pagehide',writeDraft)
+const stamp=n=>new Date(+n).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB'
+async function recoveries(){
+ const el=$('#localDrafts')
+ try{
+  const rows=(await draftOp('getAll')).sort((a,b)=>b.time-a.time)
+  if(!rows.length)return
+  el.innerHTML='<h3>Draf di perangkat ini</h3>'+rows.map((r,i)=>`<div class="pane">${e(tabs[r.tab])} · ${stamp(r.time)}<div class="row"><button type="button" data-resume="${i}">Lanjutkan</button><button type="button" data-drop="${i}">Hapus draf</button></div></div>`).join('')
+  el.onclick=async ev=>{
+   const {resume,drop}=ev.target.dataset
+   if(drop!=null&&confirm('Hapus draf lokal ini?')){await draftOp('delete',rows[drop].key);el.replaceChildren();recoveries()}
+   if(resume!=null){
+    const r=rows[resume]
+    if(r.base.version!==original.version&&!confirm('Situs sudah berubah sejak draf dibuat. Periksa perbedaan saat menyimpan. Lanjutkan?'))return
+    original=r.base;d=r.local;draftId=r.key;tab=r.tab;editing=r.editing;index=r.index;change();render()
+   }
+  }
+ }catch{el.textContent='Penyimpanan draf lokal tidak tersedia.'}
+}
+async function versions(){
+ const box=$('#snapshots')
+ try{
+  const {items}=await api(null,'/api/site?studio=1&history=list')
+  box.innerHTML=items.length?items.map(id=>`<div class="row">${stamp(id.split('-')[0])} ${btn('revision','Muat sebagai draf',id)}</div>`).join(''):'Riwayat tersedia setelah penyimpanan berikutnya.'
+ }catch{box.textContent='Riwayat belum bisa dimuat.'}
+}
+function seo(){
+ return `<div class="pane"><h3>Google</h3>${text('meta','Judul beranda')}${text('description','Deskripsi','textarea')}${check('noIndex','Minta mesin pencari agar tidak mengindeks situs')}
+ <div class="pane"><small>raflistudio.vercel.app</small><h3 id="seoTitle"></h3><p id="seoText"></p></div></div>
+ <div class="pane"><h3>Media sosial</h3>${text('socialTitle','Judul saat dibagikan','text',false,'maxlength="110"')}${text('socialDesc','Deskripsi saat dibagikan','textarea',false,'maxlength="250"')}${fileBox('og','Gambar Open Graph')}
+ <div class="pane"><b id="ogTitle"></b><p id="ogText"></p></div></div>
+ <p>Pratinjau bersifat perkiraan. Judul dan deskripsi per karya dapat diatur di Edit karya.</p>`
+}
+function seoPreview(){
+ const title=(d.meta||d.name||d.header)+' — '+d.brand,desc=(d.description||d.bio||'').slice(0,200)
+ $('#seoTitle').textContent=title;$('#seoText').textContent=desc
+ $('#ogTitle').textContent=d.socialTitle||title;$('#ogText').textContent=d.socialDesc||desc
+}
+function digital(){
+ return `<div class="pane">${check('cardLive','Terbitkan kartu digital di /card')}
+ ${text('cardRole','Profesi / tagline','text',false,'maxlength="110"')}
+ <p>Menampilkan nama, foto profil dan kontak publik. QR mengarah ke alamat kartu tetap. Pindai setelah kartu diterbitkan.</p>
+ <img width="220" height="220" src="/contact-qr.svg" alt="QR kartu digital"><div class="row"><a href="/card" target="_blank">Buka kartu ↗</a><a href="/contact-qr.svg" download="QR-Rafli.svg">Unduh QR</a></div></div>`
+}
+function audienceStats(groups){
+ if(!groups)return ''
+ const names=new Intl.DisplayNames(['id'],{type:'region'})
+ return '<h3>Tampilan halaman · 30 hari</h3><div class="cols">'+Object.entries({device:'Perangkat',country:'Negara',source:'Sumber kunjungan'}).map(([k,label])=>{
+  const list=Object.entries(groups[k]||{}).sort((a,b)=>b[1]-a[1])
+  return `<div class="pane"><b>${label}</b>${list.map(([key,n])=>`<p>${e(k==='country'?(key==='??'?'Tidak diketahui':names.of(key)):key)} · ${fmt(n)}</p>`).join('')||'<p>Belum ada data.</p>'}</div>`
+ }).join('')+'</div><small>Sumber yang tidak terdeteksi masuk Langsung. Data agregat sejak fitur aktif.</small>'
+}
+let previewSeq=0,liveTimer
+function queuePreview(){
+ clearTimeout(liveTimer)
+ if($('#sitePreview').open)liveTimer=setTimeout(()=>previewSite(true),700)
+}
+async function previewSite(refresh=false){
+ const dlg=$('#sitePreview'),frame=$('#liveFrame'),choose=$('#livePage')
+ if(!dlg.open){
+  if(refresh===true)return;
+  choose.innerHTML=[['home','Beranda'],['works','Karya'],['about','About Me'],...(d.cardLive?[['card','Kartu digital']]:[]),...d.works.map(w=>['works/'+w.id,w.title||'Tanpa judul'])].map(([v,l])=>opt(v,l,'')).join('')
+  choose.value=tab==='works'?(editing>=0?'works/'+d.works[editing].id:'works'):tab==='about'?'about':tab==='digital'&&d.cardLive?'card':'home'
+  if(matchMedia('(min-width:1150px)').matches){
+   dlg.show();document.body.classList.add('sidePreview')
+  }else dlg.showModal()
+ }
+ const seq=++previewSeq
+ $('#liveStatus').textContent='Memuat…'
+ try{
+  const r=await fetch('/api/page?route='+encodeURIComponent(choose.value),{method:'POST',headers:{'content-type':'application/json','x-rafli':'admin'},body:JSON.stringify(d)})
+  if(seq!==previewSeq)return
+  if(!r.ok&&r.status!==503)throw Error(r.status===400?await r.text():'Pratinjau gagal. Cek sesi admin.')
+  const html=await r.text()
+  if(!html.startsWith('<!doctype html>'))throw Error('Tidak dapat memuat halaman.')
+  if(seq!==previewSeq)return
+  frame.srcdoc=html;$('#liveStatus').textContent='Draf · belum diterbitkan'
+ }catch(err){$('#liveStatus').textContent=err.message;frame.srcdoc=''}
+}
+$('#livePage').onchange=()=>previewSite()
+$('#liveSize').onchange=ev=>$('#liveFrame').style.width=ev.target.value
+$('#liveClose').onclick=()=>$('#sitePreview').close()
+$('#sitePreview').onclose=()=>{document.body.classList.remove('sidePreview');clearTimeout(liveTimer);previewSeq++;$('#liveFrame').srcdoc=''}
+$('#liveFrame').onload=()=>{
+ const frame=$('#liveFrame')
+ frame.contentDocument?.addEventListener('click',ev=>{
+  const link=ev.target.closest('a');if(!link||link.closest('#filters'))return
+  ev.preventDefault()
+  const url=new URL(link.getAttribute('href'),location.origin)
+  if(url.origin!==location.origin)return
+  if(link.hash){frame.contentDocument.getElementById(link.hash.slice(1))?.scrollIntoView();return}
+  const route=url.pathname.slice(1)||'home'
+  if([...$('#livePage').options].some(o=>o.value===route)){$('#livePage').value=route;previewSite()}
+ },true)
+}
+
+function compressor(){
+ return `<div class="pane"><p>Buat salinan lebih kecil dari foto, audio, atau video hingga 60 MB. Biarkan aplikasi terbuka selama kompresi audio atau video berlangsung sesuai durasinya.</p>
+ <label>File<input type="file" accept="image/*,video/*,audio/*" id="shrinkFile"></label>
+ <label>Ukuran<select id="shrinkLevel"><option value="normal">Seimbang</option><option value="small">Hemat ruang</option></select></label>
+ <button type="button" id="shrinkStart">Kompres</button> <button type="button" id="shrinkStop" hidden>Batal</button>
+ <p id="shrinkStatus" role="status"></p><div id="shrinkOutput"></div></div>`
+}
+let compression
+function setupCompressor(){
+ const start=$('#shrinkStart'),stop=$('#shrinkStop'),out=$('#shrinkOutput'),status=$('#shrinkStatus')
+ start.onclick=async()=>{
+  const f=$('#shrinkFile').files[0];if(!f)return note('Pilih file dulu.',true)
+  compression?.abort()
+  const ctl=compression=new AbortController()
+  out.replaceChildren();start.disabled=true;stop.hidden=false;status.textContent='Memproses…'
+  stop.onclick=()=>ctl.abort()
+  try{
+   const result=await compress(f,$('#shrinkLevel').value==='small',v=>status.textContent='Kompresi · '+v,ctl.signal)
+   if(ctl.signal.aborted)return
+   const url=URL.createObjectURL(result)
+   ctl.signal.addEventListener('abort',()=>URL.revokeObjectURL(url))
+   status.textContent=bytes(f.size)+' → '+bytes(result.size)+' · '+Math.round((1-result.size/f.size)*100)+'% lebih kecil'
+   out.innerHTML=sample({src:url,type:result.type.split('/')[0]})+`<div class="row"><a href="${url}" download="${result.name}">Unduh hasil</a><button type="button">Simpan ke pustaka</button></div>`
+   out.querySelector('button').onclick=()=>run(async()=>{await uploadFiles('library',{files:[result]});note('Salinan tersimpan di pustaka.');out.querySelector('button').disabled=true})
+  }catch(err){status.textContent=err.message}
+  finally{start.disabled=false;stop.hidden=true}
+ }
+}
+
 function home(){
  const pub=publicWorks(d);
  return `${d.maintenance?'<p class="warn">Maintenance aktif. Buka Tema, CV &amp; Backup untuk membuka situs kembali.</p>':""}<div class="metrics">${Object.entries({'Total karya':d.works.length,'Kategori':d.categories.length,'Tayang':pub.length,'Draf':d.works.filter(w=>w.status==='draft').length,'Pilihan tayang':pub.filter(w=>w.featured).length,'Akun sosial':d.links.length}).map(([name,n])=>`<div><strong>${n}</strong>${name}</div>`).join('')}</div>
  <div class="row">${btn('new','+ Tambah karya','','primary')}${btn('tab','Kelola kategori','cats')}${btn('tab','Ganti visual','hero')}</div>
  <div class="row"><b>Status proyek</b> ${d.availability==='hidden'?'Disembunyikan':e(availability[d.availability])} ${btn('tab','Ubah status','settings')}</div>
- <h3>Statistik pengunjung</h3><div id="visits" role="status">Memuat statistik…</div>
+ <div id="localDrafts"></div><h3>Statistik pengunjung</h3><div id="visits" role="status">Memuat statistik…</div>
  <section class="storage"  aria-label="Penyimpanan">
  <div class="quotahead"><h3>Penyimpanan</h3><button type="button" id="refreshUsage">Perbarui</button></div>
  <div id="usage"></div><small id="usageTime" role="status"></small></section>
@@ -156,7 +315,7 @@ function home(){
 }
 function worklist(){
  const pub=publicWorks(d);
- return `<div class="row">${btn('new','+ Tambah karya','','primary')}<input id="find" type="search" placeholder="Cari karya" aria-label="Cari karya" value="${e(query)}">
+ return `<div class="row">${btn('new','+ Tambah karya','','primary')}<label class="upload">Unggah massal<input type="file" id="bulkFiles" multiple accept="image/*,audio/*,video/*"></label><input id="find"  type="search" placeholder="Cari karya" aria-label="Cari karya" value="${e(query)}">
  <select id="filter" aria-label="Status">${Object.entries({'':'Semua status',...states,featured:'Pilihan'}).map(([k,v])=>opt(k,v,filter)).join('')}</select>
  <select id="group" aria-label="Kategori">${Object.entries({'':'Semua kategori',...groupById(d.categories)}).map(([k,v])=>opt(k,v,group)).join('')}</select></div>
  ${d.works.map((w,i)=>`<div class="pane item" data-index="${i}"><strong>${e(w.title)}</strong><p>${category(w,d)} · ${w.publishAt&&w.status==='published'&&Date.parse(w.publishAt+':00+07:00')>Date.now()?'Terjadwal · '+e(w.publishAt.replace('T',' '))+' WIB':states[w.status]}${w.status==='published'&&!pub.includes(w)&&(!w.publishAt||Date.parse(w.publishAt+':00+07:00')<=Date.now())?' (kategori disembunyikan)':''}${w.featured?' · ★ Pilihan':''}</p><div class="row">${btn('edit','Edit karya',i)}${i?btn('first','Jadikan pertama',i):''}${move('works',i)}</div></div>`).join('')}<p id="noresults">Belum ada karya yang cocok.</p>`
@@ -196,6 +355,7 @@ function project(){
  <div class="cols">${fileBox(p+'.before','Before · Sebelum')}${fileBox(p+'.after','After · Sesudah')}</div></section>
  ${c?.hidden||c?.subs.some(s=>s.id===w.sub&&s.hidden)?'<p class="warn">Kategori disembunyikan. Aktifkan agar karya publik bisa tampil.</p>':''}
  ${text(p+'.desc','Deskripsi','textarea')}
+ <details><summary>SEO karya</summary>${text(p+'.seoTitle','Judul pencarian','text',false,'maxlength="110"')}${text(p+'.seoDesc','Deskripsi pencarian','textarea',false,'maxlength="250"')}</details>
  <details><summary>English</summary>${text(p+'.titleEn','Judul (EN)')}${text(p+'.descEn','Deskripsi (EN)','textarea')}</details>
  <label>Tag, pisahkan dengan koma<input id="tags" value="${e(w.tags.join(', '))}"></label>
  <div class="row tags">${d.tags.map((t,i)=>btn('tag',t,i,w.tags.includes(t)?'active':'')).join('')}</div>
@@ -250,11 +410,11 @@ function audioBox(path){
  <label class="upload">Unggah audio<input type="file" accept="audio/*" data-upload="${path}"></label>${btn('pick','Pustaka',path)}${src?btn('clear','Lepas',path):''}</div>`
 }
 function extras(){
- return `<h3>Demo suara</h3><p>Gunakan rekaman pendek milikmu. Centang hanya sampel yang siap tampil di beranda.</p>
+ return `<h3>Interactive Voice Booth</h3><p>Gunakan rekaman pendek milikmu. Centang hanya sampel yang siap tampil di beranda.</p>
  ${btn('demo','+ Tambah demo','','primary')}
  ${d.demos.map((a,i)=>{
  const k='demos.'+i;
- return `<div class="pane">${text(k+'.title','Nama demo','text',true,'maxlength="80"')}${audioBox(k+'.audio')}${check(k+'.live','Tampilkan di beranda')}${move('demos',i)}</div>`
+ return `<div class="pane">${text(k+'.title','Nama demo','text',true,'maxlength="80"')}${text(k+'.genre','Karakter / gaya','text',false,'maxlength="50"')}${text(k+'.line','Naskah pendek','textarea',false,'maxlength="400"')}${audioBox(k+'.audio')}${check(k+'.live','Tampilkan di beranda')}${move('demos',i)}</div>`
  }).join('')}
  <h3>Kejutan lima klik</h3><p>Klik logo di beranda lima kali. Gambar dan suara yang diaktifkan dapat diakses publik.</p>
  ${check('egg.enabled','Aktifkan kejutan')}${fileBox('egg.image','Gambar meme (bawaan stiker senyum)')}${audioBox('egg.audio')}
@@ -264,12 +424,12 @@ function extras(){
 async function visits(){
  const el=$('#visits');if(!el)return;
  try{
-  const {days,rankings:rows=[]}=await api(null,'/api/visits');
+  const {days,rankings:rows=[],audience}=await api(null,'/api/visits');
   const total=(n,k)=>days.slice(0,n).reduce((a,b)=>a+b[k],0);
   const week=days.slice(0,7).reverse(),peak=Math.max(1,...week.map(d=>d.visits));
   el.innerHTML=`<div class="metrics">${[[1,'Hari ini'],[7,'7 hari'],[30,'30 hari']].map(([n,l])=>`<div>${l}<strong>${fmt(total(n,'visits'))}</strong>kunjungan<br>${fmt(total(n,'views'))} tampilan</div>`).join('')}</div>
   <div class="week">${week.map(d=>`<div><b>${fmt(d.visits)}</b><i style="height:${Math.round(65*d.visits/peak)}px"></i>${d.date.slice(8)}/${d.date.slice(5,7)}</div>`).join('')}</div>
-  <p>Kunjungan per hari (WIB). Sesi baru setelah 30 menit tanpa membuka halaman di tab ini. Angka perkiraan sejak fitur aktif, tanpa sesi admin.</p>${rankings(rows)}`
+  <p>Kunjungan per hari (WIB). Sesi baru setelah 30 menit tanpa membuka halaman di tab ini. Angka perkiraan sejak fitur aktif, tanpa sesi admin.</p>${rankings(rows)}${audienceStats(audience)}`
  }catch{el.textContent='Statistik belum tersedia. Coba lagi nanti.'}
 }
 function historyEditor(){
@@ -453,6 +613,7 @@ async function loadLibrary(path){
  }catch(err){area.textContent=err.message;if(path)area.insertAdjacentHTML('beforeend',btn('close','Tutup'))}
 }
 function render(){
+ compression?.abort();
  $('#tabs').innerHTML=Object.entries(tabs).map(([id,label])=>btn('tab',label,id,tab===id?'active':'')).join('');
  $('#heading').textContent=tabs[tab];
  const jump=$('#jumpPanel')
@@ -461,8 +622,11 @@ function render(){
  for(const button of all('#fastNav button'))button.setAttribute('aria-pressed',String(button.dataset.v===tab))
  
  $('.savebar').hidden=tab==='home';
- $('#panel').innerHTML=({home,timeline:historyEditor,honors:historyEditor,studio:studioOptions,order:orderEditor,works:editing<0?worklist:project,cats,hero,extras,toolkit,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
- if(tab==='home'){visits();$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}
+ $('#panel').innerHTML=({home,seo,digital,compressor,history:()=>'<h3>10 versi terakhir</h3><p>Waktu pencadangan dalam WIB. Pulihkan sebagai draf, periksa, lalu simpan. File media yang dihapus permanen tidak dapat dikembalikan.</p><div id="snapshots">Memuat…</div>',timeline:historyEditor,honors:historyEditor,studio:studioOptions,order:orderEditor,works:editing<0?worklist:project,cats,hero,extras,toolkit,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
+ if(tab==='seo')seoPreview()
+ if(tab==='history')versions()
+ if(tab==='compressor')setupCompressor()
+ if(tab==='home'){recoveries();visits();$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}
  if(tab==='library')loadLibrary('');
  if(tab==='works'&&editing<0)search();
  if(tab==='hero')drag()
@@ -496,7 +660,7 @@ async function uploadCloud(id,file){
   req.send(body)
  })
 }
-async function uploadFiles(path,input){
+async function uploadFiles(path,input,onUploaded){
  for(const f of Array.from(input.files)){
   if(!Object.hasOwn(mime,f.type)||(path.endsWith('.audio')?!f.type.startsWith('audio/'):!path.endsWith('.media')&&path!=='library'&&!f.type.startsWith('image/'))||(path.startsWith('objects.')&&!['image/png','image/webp'].includes(f.type)))throw Error('Format file tidak sesuai.');
   if(!f.size||f.size>60*1024*1024)throw Error('File kosong atau lebih dari 60 MB.');
@@ -504,7 +668,7 @@ async function uploadFiles(path,input){
   const id='cl-'+uid()+'.'+mime[f.type];
   note('Mengunggah '+f.name+'…');
   await uploadCloud(id,f);
-  attach(path,{src:prefix+id,type:f.type.split('/')[0]})
+  if(onUploaded)onUploaded(prefix+id,f.type.split('/')[0]);else attach(path,{src:prefix+id,type:f.type.split('/')[0]})
  }
  note('Unggahan selesai. Gunakan file asli atau pilih Sunting gambar.'+(path==='library'?'':' Simpan perubahan untuk menerapkan.'))
 }
@@ -515,6 +679,7 @@ $('#editor').oninput=ev=>{
  if(el.id==='tags'){get('works.'+editing).tags=tagsFromInput(el.value);change();return}
  if(!path)return;
  bind(path,el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value);change();
+ if(tab==='seo')seoPreview();
  if(path==='color'||path==='glow'){
   $('#power').textContent=d.glow+'%';
   $('#swatch b').style.color=d.color;
@@ -526,6 +691,17 @@ $('#editor').oninput=ev=>{
 };
 $('#editor').onchange=ev=>{
  const el=ev.target,{path,rename,vis}=el.dataset;
+ if(el.id==='bulkFiles')return run(async()=>{
+  const cat=group||d.categories[0]?.id
+  if(!cat||d.works.length+el.files.length>400)throw Error('Periksa kategori dan batas 400 karya.')
+  if(!confirm('Buat satu draf per file dalam '+d.categories.find(c=>c.id===cat).name+'?'))return
+  try{
+   for(const file of Array.from(el.files)){
+    const w={id:uid(),title:file.name.replace(/\.[^.]+$/,'').slice(0,160)||'Karya',category:cat,sub:'',tags:[],media:[],status:'draft',featured:false,desc:'',cover:''}
+    await uploadFiles('library',{files:[file]},(src,type)=>{w.media.push({src,type,label:''});d.works.unshift(w);change()})
+   }
+  }finally{filter='draft';query='';render()}
+ })
  if(el.id==='restoreFile'||el.id==='cvUpload'){
   const file=el.files[0];el.value='';
   if(file)run(()=>el.id==='cvUpload'?uploadCV(file):restore(file));return
@@ -563,6 +739,13 @@ function removeOrMove(act,key){
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-act]');if(!button||busy)return;
  const {act:a,v}=button.dataset,i=+v;
+ if(a==='sitePreview')return previewSite()
+ if(a==='revision')return run(async()=>{
+  if(dirty&&!confirm('Ganti draf saat ini?'))return
+  const old=await api(null,'/api/site?studio=1&history='+encodeURIComponent(v))
+  if(!confirm('Muat versi '+stamp(v.split('-')[0])+' sebagai draf? Belum ada perubahan pada situs publik.'))return
+  d={...old,version:original.version,admin:true};tab='studio';editing=-1;index=0;change();render();note('Versi lama dimuat. Periksa pratinjau sebelum menyimpan.')
+ })
  if(a==='imageEdit'||a==='imageRestore'){
   const lib=v.startsWith('library:'),src=lib?files[Number(v.split(':')[1])].src:get(v)
   if(a==='imageRestore'){

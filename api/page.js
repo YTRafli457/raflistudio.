@@ -1,6 +1,6 @@
 import {mark} from '../public/tool-icons.js';
 import {logos} from '../public/logos.js';
-import {read,visible} from '../lib/core.js';
+import {read,visible,auth,same,clean} from '../lib/core.js';
 import {missingPage} from '../lib/missing.js';
 import {fields,availability} from '../public/model.js';
 import {e,external,cover,medium,object,social,glyph,tile,detail,lightbox,opt} from '../public/view.js';
@@ -34,6 +34,23 @@ function inquiry(d){
  <div id="direct" class="actions">${wa?`<a class="btn" href="https://wa.me/${e(wa)}">WhatsApp ↗</a>`:''}${mail?`<a class="btn" href="mailto:${e(mail)}">Email ↗</a>`:''}</div>
  </section>`
 }
+function card(d){
+ return `<section class="wrap cardWrap"><div class="visitCard">
+ <div>${d.portrait?`<img class="headshot" src="${e(d.portrait)}" alt="">`:''}
+ <div class="eyebrow">${e(d.brand)}</div><h1>${e(d.name||d.header)}</h1>
+ <p>${e(d.cardRole||d.tagline)}</p>
+ <div class="cardLinks"><a class="btn" href="/contact.vcf" download="Rafli.vcf">Simpan kontak ↓</a>
+ <button class="cvLink" id="shareCard">Bagikan ↗</button></div>
+ ${d.whatsapp?`<a class="cvLink" href="https://wa.me/${e(d.whatsapp)}">WhatsApp</a>`:''}
+ ${d.email?`<a class="cvLink" href="mailto:${e(d.email)}">Email</a>`:''}
+ </div><div><img width="230" height="230" src="/contact-qr.svg" alt="QR kartu Rafli Studio"><p>Pindai untuk membuka kartu</p><a href="/contact-qr.svg" download="Rafli-QR.svg">Unduh QR ↓</a></div>
+ </div></section>`
+}
+function vcard(d){
+ const esc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[;,]/g,c=>'\\'+c)
+ return ['BEGIN:VCARD','VERSION:3.0','N:;'+esc(d.name||d.header)+';;;','FN:'+esc(d.name||d.header),'ORG:'+esc(d.brand),d.cardRole&&'TITLE:'+esc(d.cardRole),d.whatsapp&&'TEL;TYPE=CELL:+'+d.whatsapp,d.email&&'EMAIL:'+esc(d.email),'URL:'+base+'/','END:VCARD'].filter(Boolean).join('\r\n')+'\r\n'
+}
+
 function bottom(d){
  const links=d.links.map(social).join('');
  return {
@@ -43,7 +60,8 @@ function bottom(d){
 }
 function end(d,homePage){
  const blocks=homePage?null:bottom(d);
- return `${blocks?blocks.contact+blocks.social:''}
+ return `${d.cardLive?'<div class="wrap"><a href="/card" class="cvLink">Kartu digital & QR ↗</a></div>':''}
+ ${blocks?blocks.contact+blocks.social:''}
  ${d.hidden.includes('foot')?'':`<footer class="wrap border"><span>© ${new Date().getFullYear()} ${e(d.footer||d.brand)} · ${e(d.brand)}</span><a href="#atas">Kembali ke atas ↑</a></footer>`}`
 }
 function statusBadge(d){
@@ -62,9 +80,10 @@ function testimonials(d){
 }
 function demo(d){
  if(!d.demos.length)return '';
- return `<section class="block border reveal demo" id="demo"><h2>Demo <em>suara.</em></h2>
- <div class="chips">${d.demos.map((a,i)=>`<button aria-pressed="${i===0}" data-take="${i}">${e(a.title)}</button>`).join('')}</div>
- ${d.demos.map((a,i)=>`<div data-recording="${i}" ${i?'hidden':''}>${medium({type:'audio',src:a.audio,label:a.title},0,{})}</div>`).join('')}</section>`
+ return `<section class="block border reveal demo" id="demo"><h2>Voice <em>Booth.</em></h2>
+ <div class="boothControls"><label>Karakter / gaya <select id="genre"><option value="">Semua gaya</option>${[...new Set(d.demos.map(a=>a.genre).filter(Boolean))].map(g=>`<option>${e(g)}</option>`).join('')}</select></label><button type="button" id="shuffleVoice">Acak suara ↝</button></div>
+ <div class="chips">${d.demos.map((a,i)=>`<button aria-pressed="${i===0}" data-genre="${e(a.genre)}" data-take="${i}">${e(a.title)}</button>`).join('')}</div>
+ ${d.demos.map((a,i)=>`<div data-recording="${i}" ${i?'hidden':''}>${a.line?`<p class="voiceLine">${e(a.line)}</p>`:''}${medium({type:'audio',src:a.audio,label:a.title},0,{})}</div>`).join('')}</section>`
 }
 function surprise(d){
  if(!d.egg)return '';
@@ -150,7 +169,24 @@ export default async function handler(req,res){
  const path=new URL(req.url,'https://local').pathname;
  const page=path==='/api/page'?String(req.query?.route||'home'):path.slice(1)||'home';
  if(page==='robots.txt')return res.setHeader('Content-Type','text/plain; charset=utf-8'),res.end('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/site\nDisallow: /api/library\nSitemap: '+base+'/sitemap.xml');
- const d=visible(await read());
+ let d;
+ if(req.method==='POST'){
+  if(!auth(req)||!same(req))return res.status(403).end();
+  res.setHeader('X-Robots-Tag','noindex');
+  try{
+   const draft=clean(req.body);
+   const work=draft.works.find(w=>page==='works/'+w.id)
+   if(work){
+    work.status='published';work.publishAt='';
+    const cat=draft.categories.find(c=>c.id===work.category);cat.hidden=false;cat.subs.forEach(s=>{if(s.id===work.sub)s.hidden=false})
+   }
+   d=visible(draft)
+  }catch(err){return res.status(400).end(err.message)}
+ }else d=visible(await read());
+ if(d.noIndex)res.setHeader('X-Robots-Tag','noindex');
+ if(!d.maintenance&&page==='contact.vcf'&&d.cardLive){
+  res.setHeader('Content-Type','text/vcard; charset=utf-8');res.setHeader('Content-Disposition','attachment; filename="Rafli.vcf"');return res.end(vcard(d))
+ }
  if(d.maintenance){
   res.statusCode=503;res.setHeader('Retry-After','3600');res.setHeader('Content-Type','text/html; charset=utf-8');
   return res.end(`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(d.brand)} · Maintenance</title><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script>${theme(d)}</head>
@@ -160,27 +196,27 @@ export default async function handler(req,res){
   res.setHeader('Content-Type','application/xml; charset=utf-8');return res.end('﻿<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/works','/about',...d.works.map(w=>'/works/'+w.id)].map(p=>'<url><loc>'+base+p+'</loc></url>').join('')+'</urlset>')
  }
  const project=d.works.find(w=>page==='works/'+w.id);
- const here=page==='home'?'/':page==='about'?'/about':'/works';
- const missing=!['home','about','works'].includes(page)&&!project;
+ const here=page==='home'?'/':page==='about'?'/about':page==='card'?'/card':'/works';
+ const missing=!(page==='card'&&d.cardLive)&&!['home','about','works'].includes(page)&&!project;
  if(missing){
   res.statusCode=404;res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(missingPage)
  }
  const canonical=base+here+(project?'/'+project.id:'');
- const title=(project?.title||(page==='home'?d.meta||d.name||d.header:page==='about'?'About Me':'Works'))+' — '+d.brand;
- const desc=(project?.desc||(page==='about'?d.about:'')||d.description||d.bio).slice(0,200);
+ const title=project?.seoTitle||(project?.title||(page==='card'?d.name:'')||(page==='home'?d.meta||d.name||d.header:page==='about'?'About Me':'Works'))+' — '+d.brand;
+ const desc=(project?.seoDesc||project?.desc||(page==='about'?d.about:'')||d.description||d.bio).slice(0,200);
  const image=(project&&cover(project))||d.og||cover(d.works.find(w=>w.featured)||{media:[]})||d.portrait||'/camera.webp';
  const ld={'@context':'https://schema.org','@type':project?'CreativeWork':page==='about'?'ProfilePage':'WebPage',name:title,url:canonical,description:desc,image:base+image};
  if(page==='about')ld.mainEntity={'@type':'Person',name:d.name||d.header,sameAs:d.links.map(a=>a.url)};
  const html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
- <title>${e(title)}</title><meta name="description" content="${e(desc)}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><meta property="og:site_name" content="${e(d.brand)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}"><meta property="og:image" content="${e(base+image)}"><meta name="twitter:card" content="summary_large_image">
+ <title>${e(title)}</title><meta name="description" content="${e(desc)}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><meta property="og:site_name" content="${e(d.brand)}"><meta property="og:title" content="${e(page==='home'&&d.socialTitle||title)}"><meta property="og:description" content="${e(page==='home'&&d.socialDesc||desc)}"><meta property="og:image" content="${e(base+image)}"><meta name="twitter:card" content="summary_large_image">
  <link rel="icon" href="${e(d.favicon||'/icon.svg')}"><link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>
  <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><link rel="stylesheet" href="/portfolio.css">${theme(d)}<script type="module" src="/site.js"></script></head>
  <body id="atas" data-cursor="${d.cursorGlow===false?'off':'on'}">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img style="object-fit:contain" src="${e(d.brandImage||'/icon.svg')}" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
  <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
  <div class="tools"><button class="language" type="button" aria-label="Switch to English">EN</button>${d.fx.enabled?`<button class="circle" id="sound-fx" data-volume="${d.fx.volume}" data-audio="${e(d.fx.audio)}"  aria-label="Aktifkan efek suara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button>`:''}<button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
- <main id="main">${project?single(d,project):page==='about'?about(d)+toolsList(d):page==='works'?works(d):home(d)}</main>${end(d,page==='home')}</body></html>`;
+ <main id="main">${page==='card'?card(d):project?single(d,project):page==='about'?about(d)+toolsList(d):page==='works'?works(d):home(d)}</main>${end(d,page==='home')}</body></html>`;
 
- res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)
+ res.setHeader('Content-Type','text/html; charset=utf-8');res.end(req.method==='POST'?html.replace('id="atas"','id="atas" data-preview="true"'):html)
  }catch(err){console.error('page',err.name);res.status(503).end('Halaman belum dapat dimuat. Silakan coba lagi.')}
 }

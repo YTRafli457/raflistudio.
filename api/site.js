@@ -1,3 +1,4 @@
+import {revisions,previous,snapshot,trim} from '../lib/revisions.js';
 import {auth,clean,read,same,save,signed,equal,visible,sameVersion} from '../lib/core.js';
 import {BlobPreconditionFailedError} from '@vercel/blob';
 const attempts=new Map();
@@ -10,6 +11,11 @@ export default async function handler(req,res){
    if(req.query?.session==='1')return res.json({admin:auth(req)});
    const admin=auth(req)&&req.query?.studio==='1';
    if(req.query?.studio==='1'&&!admin)return fail(401,'Silakan masuk.');
+   if(admin&&req.query.history){
+    if(req.query.history==='list')return res.json({items:(await revisions()).slice(0,10)});
+    const old=await previous(req.query.history);
+    return old?res.json(clean(old)):fail(404,'Versi tidak ada lagi.')
+   }
    const data=await read();return res.status(200).json({...admin?data:visible(data),admin})
   }
   if(req.method!=='POST'||!same(req))return fail(403,'Akses ditolak.');
@@ -37,7 +43,11 @@ export default async function handler(req,res){
   try{data=clean(body)}catch(e){return fail(400,e.message)}
   const before=await read();
   if(!sameVersion(body.version,before.version))return conflict();
-  const saved=await save(data,before.version);
+  const revision=await snapshot(before);
+  let saved;
+  try{saved=await save(data,before.version)}
+  catch(error){if(error instanceof BlobPreconditionFailedError)await trim(revision).catch(()=>{});throw error}
+  await trim(saved?null:revision).catch(()=>console.warn('history cleanup pending'));
   return saved?res.json({...saved,admin:true}):conflict()
  }catch(e){
   if(e instanceof BlobPreconditionFailedError)return conflict();
