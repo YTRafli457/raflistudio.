@@ -7,7 +7,7 @@ mkdir -p obj dex
 aapt2 compile --dir res -o compiled.zip
 aapt2 link -I "$sdk" --manifest AndroidManifest.xml -o base.apk compiled.zip
 javac -source 8 -target 8 -cp "$sdk" -d obj Main.java
-d8 --lib "$sdk" --min-api 26 --output dex obj/app/raflistudio/admin/*.class
+d8 --lib "$sdk" --min-api 26 --output dex obj/app/raflistudio/mobile/*.class
 zip -j base.apk dex/classes.dex
 zipalign -f 4 base.apk aligned.apk
 pass=$(openssl rand -hex 24)
