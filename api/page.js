@@ -53,8 +53,12 @@ function statusBadge(d){
 function testimonials(d){
  if(!d.testimonials.length)return '';
  return `<section class="wrap block border reveal" id="testimoni"><h2>Kata <em>mereka.</em></h2>
- <div class="quotes">${d.testimonials.map(t=>`<figure><blockquote>${e(t.quote)}</blockquote>
- <figcaption><b>${e(t.name)}</b>${t.role?`<span>${e(t.role)}</span>`:''}</figcaption></figure>`).join('')}</div></section>`
+ <style>
+ #testimoni figcaption{position:relative}
+ #testimoni figcaption img{position:absolute;left:0;top:0;width:44px;height:44px;object-fit:cover;border-radius:50%;background:var(--surface)}
+ #testimoni .stars{display:block;color:var(--ink);font-size:19px;line-height:1;letter-spacing:3px;margin-bottom:13px}
+ </style><div class="quotes">${d.testimonials.map(t=>`<figure><blockquote>${t.rating?`<span class="stars" role="img" aria-label="${Number(t.rating)}/5">${'★'.repeat(Number(t.rating))}${'☆'.repeat(5-Number(t.rating))}</span>`:''}${e(t.quote)}</blockquote>
+ <figcaption>${t.photo?`<img alt="" width="44" height="44" loading="lazy" src="${e(t.photo)}&amp;w=260">`:''}<b>${e(t.name)}</b>${t.role?`<span>${e(t.role)}</span>`:''}</figcaption></figure>`).join('')}</div></section>`
 }
 function demo(d){
  if(!d.demos.length)return '';

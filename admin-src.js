@@ -231,6 +231,11 @@ function reviews(){
  const path='testimonials.'+i;
  return `<div class="pane">${text(path+'.name','Nama yang boleh ditampilkan','text',true,'maxlength="90"')}
  ${text(path+'.role','Peran, organisasi, atau proyek (opsional)','text',false,'maxlength="140"')}
+ ${fileBox(path+'.photo','Foto pengulas (opsional)')}
+ <label>Rating dari pengulas<select data-path="${path}.rating">
+ <option value="">Tanpa rating</option>
+ ${[5,4,3,2,1].map(n=>`<option value="${n}" ${Number(t.rating)===n?'selected':''}>${'★'.repeat(n)}${'☆'.repeat(5-n)} · ${n}/5</option>`).join('')}
+ </select></label>
  ${text(path+'.quote','Isi ulasan','textarea',true,'maxlength="1000"')}
  ${check(path+'.published','Tampilkan di beranda')}${move('testimonials',i)}</div>`
  }).join('')||'<p>Belum ada testimoni. Bagian ini otomatis disembunyikan dari beranda.</p>'}`
@@ -494,7 +499,7 @@ document.addEventListener('click',event=>{
   case 'link':d.works[editing].media.push({type:'link',src:'',label:''});break;
   case 'tag':{const w=d.works[editing],t=d.tags[i];w.tags=w.tags.includes(t)?w.tags.filter(x=>x!==t):[...w.tags,t];break}
   case 'demo':d.demos.unshift({id:uid(),title:'',audio:'',live:false});break;
-  case 'review':d.testimonials.unshift({id:uid(),name:'',role:'',quote:'',published:false});break;
+  case 'review':d.testimonials.unshift({id:uid(),name:'',role:'',quote:'',photo:'',rating:'',published:false});break;
   case 'network':d.links.unshift({title:'',url:'',icon:'instagram',user:'',count:'',hidden:false});break;
   case 'cat':index=d.categories.push({id:uid(),name:'',hidden:false,icon:'creative',subs:[]})-1;break;
   case 'sub':d.categories[index].subs.unshift({id:uid(),name:'',hidden:false});break;
