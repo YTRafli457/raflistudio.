@@ -8,7 +8,7 @@
 <label>Kode masuk<input id="code" type="password" autocomplete="current-password" required placeholder="Tempel kode di sini"></label><button class="btn">Masuk ke studio →</button></form>
 <div id="studio" hidden>
 <div class="dash"><div class="rail"><label id="jumpLabel">Buka bagian<select id="jumpPanel" aria-label="Buka bagian admin"></select></label><div id="tabs" role="navigation" aria-label="Kelola studio"></div><button id="logout">Keluar</button></div>
-<div class="workarea"><nav id="fastNav" aria-label="Akses cepat"><button data-act="tab" data-v="home">Ringkasan</button><button data-act="tab" data-v="works">Karya</button><button data-act="tab" data-v="library">Pustaka</button><button data-act="tab" data-v="settings">Setelan</button></nav><div class="sectiontitle"><h2 id="heading"></h2></div>
+<div class="workarea"><div role="navigation" id="fastNav" aria-label="Akses cepat"><button data-act="tab" data-v="home">Ringkasan</button><button data-act="tab" data-v="works">Karya</button><button data-act="tab" data-v="library">Pustaka</button><button data-act="tab" data-v="settings">Setelan</button></div><div class="sectiontitle"><h2 id="heading"></h2></div>
 <form id="editor"><div id="panel"></div><div class="savebar"><button id="save" class="btn" type="submit">Simpan perubahan</button><span id="dirty"></span></div></form></div></div></div>
 </main>
 <dialog id="picker" aria-label="Pilih media"></dialog><dialog id="preview" aria-label="Pratinjau karya"></dialog><dialog id="lightbox" aria-label="Galeri layar penuh"><div><button aria-label="Sebelumnya">←</button><span></span><button aria-label="Berikutnya">→</button><button aria-label="Tutup">×</button></div><img alt=""></dialog>
