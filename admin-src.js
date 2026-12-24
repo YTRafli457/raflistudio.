@@ -36,7 +36,8 @@ async function start(){
   $('#login').hidden=true;$('#studio').hidden=false;
   note('Sudah masuk lagi. Isianmu tetap ada. Tekan Simpan untuk melanjutkan.');return
  }
- accept(await api(null,'/api/site?studio=1'));page('home')
+ const target=new URLSearchParams(location.search).get('panel')
+ accept(await api(null,'/api/site?studio=1'));page(Object.hasOwn(tabs,target)?target:'home')
 }
 $('#login').onsubmit=ev=>{ev.preventDefault();run(async()=>{await api({action:'login',code:$('#code').value});$('#code').value='';await start()})};
 $('#logout').onclick=()=>{if(!dirty||confirm('Keluar tanpa menyimpan perubahan?'))run(async()=>{await api({action:'logout'});change(false);location.reload()})};
@@ -454,6 +455,11 @@ async function loadLibrary(path){
 function render(){
  $('#tabs').innerHTML=Object.entries(tabs).map(([id,label])=>btn('tab',label,id,tab===id?'active':'')).join('');
  $('#heading').textContent=tabs[tab];
+ const jump=$('#jumpPanel')
+ jump.innerHTML=Object.entries(tabs).map(([id,label])=>opt(id,label,tab)).join('')
+ jump.onchange=()=>{page(jump.value);jump.value=tab}
+ for(const button of all('#fastNav button'))button.setAttribute('aria-pressed',String(button.dataset.v===tab))
+ 
  $('.savebar').hidden=tab==='home';
  $('#panel').innerHTML=({home,timeline:historyEditor,honors:historyEditor,studio:studioOptions,order:orderEditor,works:editing<0?worklist:project,cats,hero,extras,toolkit,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
  if(tab==='home'){visits();$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}

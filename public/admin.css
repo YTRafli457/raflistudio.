@@ -61,3 +61,25 @@ html{scroll-behavior:auto}.manage{padding:36px 0 70px}.panel,.pane,.asset,.metri
 #workApps summary{cursor:pointer;color:var(--ink);padding:12px 0}
 .manage #workApps button[aria-pressed=true]{border-color:var(--ink);background:var(--wash);color:var(--ink)}
 #workApps button[aria-pressed=true]:after{content:'✓'}
+
+#jumpLabel,#fastNav{display:none}
+@media(max-width:920px){
+ #tabs{display:none}
+ .manage .rail{align-items:center;margin-bottom:8px;background:var(--bg);gap:12px}
+ .manage #jumpLabel{display:block;flex:1;min-width:0;font-size:12px;margin:0}
+ #jumpPanel{min-height:48px;font-weight:700;font-size:16px;margin:4px 0}
+ #studio #logout{margin:16px 0 0;min-height:46px}
+ #fastNav{display:grid;grid-template-columns:1.32fr .92fr 1fr 1fr;gap:5px;margin-bottom:22px}
+ #fastNav button{min-width:0;padding:0 2px;font-size:clamp(11px,3vw,14px);min-height:44px;border-radius:12px}
+ #fastNav button[aria-pressed=true]{background:var(--lime);color:#101508;border-color:transparent}
+ .manage :is(button,.upload,select){min-height:44px}
+ .manage :is(input,select,textarea){font-size:16px}
+ .manage .savebar{padding:10px 0 calc(10px + env(safe-area-inset-bottom));gap:8px}
+ .manage #save{flex:1;min-width:0;padding:12px 8px;font-size:14px}
+ .manage #dirty{font-size:12px}
+ #msg{bottom:calc(88px + env(safe-area-inset-bottom));max-width:90vw}
+ .manage .workarea,.manage .pane,.manage .asset>*{min-width:0;overflow-wrap:anywhere}
+ .manage .sectiontitle h2{font-size:clamp(27px,7vw,42px)}
+ .manage .asset .row{margin-bottom:0}
+ .manage .row button{flex-grow:1;justify-content:center}
+}
