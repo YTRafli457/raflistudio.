@@ -24,10 +24,17 @@ for(const button of document.querySelectorAll('[data-take]')){
   }
  }
 }
-function count(){
+const article=document.querySelector('article[data-work]');
+function count(play=false){
  if(navigator.doNotTrack==='1'||navigator.globalPrivacyControl)return;
  const now=Date.now();let start=true;
- try{start=now-Number(sessionStorage.getItem('studio-last')||0)>1800000;sessionStorage.setItem('studio-last',String(now))}catch{}
- fetch('/api/visits',{method:'POST',keepalive:true,referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json','X-Studio':'view'},body:JSON.stringify({start})}).catch(()=>{})
+ if(!play)try{start=now-Number(sessionStorage.getItem('studio-last')||0)>1800000;sessionStorage.setItem('studio-last',String(now))}catch{}
+ fetch('/api/visits',{method:'POST',keepalive:true,referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json','X-Studio':'view'},body:JSON.stringify({start,work:article?.dataset.work,play})}).catch(()=>{})
 }
-if(document.prerendering)document.addEventListener('prerenderingchange',count,{once:true});else count()
+if(document.prerendering)document.addEventListener('prerenderingchange',()=>count(),{once:true});else count()
+
+for(const media of article?.querySelectorAll('audio,video')||[]){
+ let counted=false;
+ media.addEventListener('playing',()=>{if(!counted){counted=true;count(true)}});
+ media.addEventListener('ended',()=>{counted=false})
+}

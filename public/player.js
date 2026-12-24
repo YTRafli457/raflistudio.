@@ -158,3 +158,7 @@ function reviews(root){
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()}).observe(list);
  update()
 }
+
+document.addEventListener('input',ev=>{
+ if(ev.target.matches('.compare input'))ev.target.parentElement.style.setProperty('--split',ev.target.value+'%')
+})

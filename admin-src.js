@@ -7,7 +7,7 @@ import {logos} from './public/logos.js';
 import {appLogo,e,opt,object,objectStyle,category,social,detail} from './public/view.js';
 import {players} from './public/player.js';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
-const tabs={home:'Ringkasan',order:'Urutan beranda',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Demo & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',settings:'Pengaturan'};
+const tabs={home:'Ringkasan',order:'Urutan beranda',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Demo & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',timeline:'Creative Journey',honors:'Certificates & Awards',settings:'Pengaturan',studio:'Tema, CV & Backup'};
 const states={draft:'Draf',published:'Publik',hidden:'Disembunyikan'};
 const mime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav','audio/ogg':'ogg','video/mp4':'mp4','video/webm':'webm'};
 const uid=()=>crypto.randomUUID().replaceAll('-','');
@@ -100,7 +100,7 @@ async function loadUsage(refresh=false){
 }
 function home(){
  const pub=publicWorks(d);
- return `<div class="metrics">${Object.entries({'Total karya':d.works.length,'Kategori':d.categories.length,'Tayang':pub.length,'Draf':d.works.filter(w=>w.status==='draft').length,'Pilihan tayang':pub.filter(w=>w.featured).length,'Akun sosial':d.links.length}).map(([name,n])=>`<div><strong>${n}</strong>${name}</div>`).join('')}</div>
+ return `${d.maintenance?'<p class="warn">Maintenance aktif. Buka Tema, CV &amp; Backup untuk membuka situs kembali.</p>':""}<div class="metrics">${Object.entries({'Total karya':d.works.length,'Kategori':d.categories.length,'Tayang':pub.length,'Draf':d.works.filter(w=>w.status==='draft').length,'Pilihan tayang':pub.filter(w=>w.featured).length,'Akun sosial':d.links.length}).map(([name,n])=>`<div><strong>${n}</strong>${name}</div>`).join('')}</div>
  <div class="row">${btn('new','+ Tambah karya','','primary')}${btn('tab','Kelola kategori','cats')}${btn('tab','Ganti visual','hero')}</div>
  <div class="row"><b>Status proyek</b> ${d.availability==='hidden'?'Disembunyikan':e(availability[d.availability])} ${btn('tab','Ubah status','settings')}</div>
  <h3>Statistik pengunjung</h3><div id="visits" role="status">Memuat statistik…</div>
@@ -115,7 +115,7 @@ function worklist(){
  return `<div class="row">${btn('new','+ Tambah karya','','primary')}<input id="find" type="search" placeholder="Cari karya" aria-label="Cari karya" value="${e(query)}">
  <select id="filter" aria-label="Status">${Object.entries({'':'Semua status',...states,featured:'Pilihan'}).map(([k,v])=>opt(k,v,filter)).join('')}</select>
  <select id="group" aria-label="Kategori">${Object.entries({'':'Semua kategori',...groupById(d.categories)}).map(([k,v])=>opt(k,v,group)).join('')}</select></div>
- ${d.works.map((w,i)=>`<div class="pane item" data-index="${i}"><strong>${e(w.title)}</strong><p>${category(w,d)} · ${states[w.status]}${w.status==='published'&&!pub.includes(w)?' (kategori disembunyikan)':''}${w.featured?' · ★ Pilihan':''}</p><div class="row">${btn('edit','Edit karya',i)}${i?btn('first','Jadikan pertama',i):''}${move('works',i)}</div></div>`).join('')}<p id="noresults">Belum ada karya yang cocok.</p>`
+ ${d.works.map((w,i)=>`<div class="pane item" data-index="${i}"><strong>${e(w.title)}</strong><p>${category(w,d)} · ${w.publishAt&&w.status==='published'&&Date.parse(w.publishAt+':00+07:00')>Date.now()?'Terjadwal · '+e(w.publishAt.replace('T',' '))+' WIB':states[w.status]}${w.status==='published'&&!pub.includes(w)&&(!w.publishAt||Date.parse(w.publishAt+':00+07:00')<=Date.now())?' (kategori disembunyikan)':''}${w.featured?' · ★ Pilihan':''}</p><div class="row">${btn('edit','Edit karya',i)}${i?btn('first','Jadikan pertama',i):''}${move('works',i)}</div></div>`).join('')}<p id="noresults">Belum ada karya yang cocok.</p>`
 }
 function search(){
  let n=0;
@@ -146,6 +146,10 @@ function project(){
  ${text(p+'.title','Judul','text',true,'maxlength="160"')}
  <div class="cols">${select(p+'.category','Kategori',groupById(d.categories))}${select(p+'.sub','Subkategori',{'':'Tanpa subkategori',...groupById(c?.subs||[])})}
  ${select(p+'.status','Status',states)}${check(p+'.featured','★ Karya pilihan di beranda')}</div>
+ ${text(p+'.publishAt','Jadwal tayang (WIB, opsional)','datetime-local')}
+ <small>Pilih status Publik dan simpan. Karya akan terlihat mulai waktu ini. Kosongkan untuk langsung tayang.</small>
+ <section class="pane"><h3>Before &amp; After</h3><p>Gunakan dua gambar dengan rasio dan posisi objek yang sama.</p>
+ <div class="cols">${fileBox(p+'.before','Before · Sebelum')}${fileBox(p+'.after','After · Sesudah')}</div></section>
  ${c?.hidden||c?.subs.some(s=>s.id===w.sub&&s.hidden)?'<p class="warn">Kategori disembunyikan. Aktifkan agar karya publik bisa tampil.</p>':''}
  ${text(p+'.desc','Deskripsi','textarea')}
  <details><summary>English</summary>${text(p+'.titleEn','Judul (EN)')}${text(p+'.descEn','Deskripsi (EN)','textarea')}</details>
@@ -216,14 +220,78 @@ function extras(){
 async function visits(){
  const el=$('#visits');if(!el)return;
  try{
-  const {days}=await api(null,'/api/visits');
+  const {days,rankings:rows=[]}=await api(null,'/api/visits');
   const total=(n,k)=>days.slice(0,n).reduce((a,b)=>a+b[k],0);
   const week=days.slice(0,7).reverse(),peak=Math.max(1,...week.map(d=>d.visits));
   el.innerHTML=`<div class="metrics">${[[1,'Hari ini'],[7,'7 hari'],[30,'30 hari']].map(([n,l])=>`<div>${l}<strong>${fmt(total(n,'visits'))}</strong>kunjungan<br>${fmt(total(n,'views'))} tampilan</div>`).join('')}</div>
   <div class="week">${week.map(d=>`<div><b>${fmt(d.visits)}</b><i style="height:${Math.round(65*d.visits/peak)}px"></i>${d.date.slice(8)}/${d.date.slice(5,7)}</div>`).join('')}</div>
-  <p>Kunjungan per hari (WIB). Sesi baru setelah 30 menit tanpa membuka halaman di tab ini. Angka perkiraan sejak fitur aktif, tanpa sesi admin.</p>`
+  <p>Kunjungan per hari (WIB). Sesi baru setelah 30 menit tanpa membuka halaman di tab ini. Angka perkiraan sejak fitur aktif, tanpa sesi admin.</p>${rankings(rows)}`
  }catch{el.textContent='Statistik belum tersedia. Coba lagi nanti.'}
 }
+function historyEditor(){
+ const awards=tab==='honors';
+ return `<p>Urutkan entri sesuai tampilan yang kamu inginkan. Centang untuk menayangkan di beranda.</p>
+ ${btn('milestone',awards?'+ Tambah sertifikat atau penghargaan':'+ Tambah perjalanan','','primary')}
+ ${d[tab].map((t,i)=>{
+  const p=tab+'.'+i;
+  return `<div class="pane">${text(p+'.title','Judul','text',true,'maxlength="120"')}
+  ${text(p+'.when','Tahun atau periode','text',false,'maxlength="50"')}
+  ${text(p+'.info',awards?'Penerbit atau keterangan':'Cerita singkat','textarea',false,'maxlength="1200"')}
+  ${awards?fileBox(p+'.photo','Gambar sertifikat atau penghargaan'):''}
+  ${check(p+'.live','Tampilkan di beranda')}${move(tab,i)}</div>`
+ }).join('')}`
+}
+function studioOptions(){
+ return `<section class="pane"><h3>Download CV</h3>
+ <p>PDF maksimal 3 MB. Periksa informasi pribadi sebelum membuka akses publik.</p>
+ <div class="row"><label class="upload">Unggah PDF<input type="file" id="cvUpload" accept="application/pdf,.pdf"></label>
+ ${d.cv?`<a href="/api/cv?id=${e(d.cv)}">Periksa PDF ↓</a>${btn('detachCV','Lepas CV')}`:''}</div>
+ ${check('showCV','Tampilkan tombol di beranda dan About Me')}</section>
+ <section class="pane"><h3>Theme Customizer</h3>
+ ${text('color','Warna aksen','color',false,'style="height:48px"')}
+ <label>Intensitas glow <output id="power">${d.glow}%</output><input type="range" min="0" max="200" data-path="glow" value="${d.glow}"></label>
+ <div id="swatch" style="border-radius:16px;padding:30px;text-align:center;background:radial-gradient(ellipse,color-mix(in srgb,${d.color} ${d.glow*.22}%,transparent),transparent 75%)"><b style="color:${d.color}">Rafli Studio</b></div>
+ ${btn('defaultTheme','Kembalikan hijau awal')}</section>
+ <section class="pane"><h3>Maintenance Mode</h3>
+ ${check('maintenance','Tutup situs publik sementara')}
+ ${text('notice','Pesan untuk pengunjung','textarea',false,'maxlength="400"')}
+ <p>Admin tetap bisa diakses di /admin. Matikan dan simpan untuk membuka situs kembali.</p></section>
+ <section class="pane"><h3>Backup &amp; Restore</h3>
+ <p>Cadangan JSON berisi konten tersimpan, pengaturan dan referensi berkas. Media, PDF dan statistik disimpan terpisah. Simpan cadangan secara pribadi karena memuat draf dan kontak.</p>
+ <div class="row">${btn('backup','Unduh cadangan JSON')}<label class="upload">Pulihkan JSON<input type="file" id="restoreFile" accept=".json,application/json"></label></div></section>`
+}
+function backup(){
+ const {version,admin,...data}=original;
+ const url=URL.createObjectURL(new Blob([JSON.stringify({format:'rafli-1',created:new Date().toISOString(),data})],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='Rafli-Studio-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+async function restore(file){
+ if(dirty)throw Error('Simpan atau batalkan perubahan sebelum memulihkan.');
+ if(file.size>4100000)throw Error('Cadangan terlalu besar.');
+ let parsed;try{parsed=JSON.parse(await file.text())}catch{}
+ if(parsed?.format!=='rafli-1'||parsed.data?.schema!==2)throw Error('Cadangan Rafli Studio tidak valid.');
+ const next=await api({action:'validate',data:parsed.data});
+ if(!confirm('Muat '+next.works.length+' karya dari cadangan? Salinan data saat ini akan diunduh. Periksa isi dan pengaturan sebelum menekan Simpan.'))return;
+ backup();d={...next,version:original.version,admin:true};editing=-1;index=0;change();render();note('Periksa hasil pemulihan. Tekan Simpan untuk menerapkan.')
+}
+async function uploadCV(file){
+ if(file.size>3145728)throw Error('PDF maksimal 3 MB.');
+ const pdf=await new Promise((resolve,reject)=>{
+  const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(Error('PDF gagal dibaca.'));reader.readAsDataURL(file)
+ });
+ const result=await api({pdf},'/api/cv');
+ d.cv=result.id;change();render();note('PDF siap. Centang opsi tampilkan dan simpan untuk menerbitkan.')
+}
+function rankings(rows){
+ const scores=new Map(rows.map(r=>[r.id,r]));
+ const list=key=>{
+  const ranked=d.works.map(w=>({title:w.title,count:scores.get(w.id)?.[key]||0})).filter(x=>x.count).sort((a,b)=>b.count-a.count);
+  return ranked.length?'<ol>'+ranked.map(r=>`<li>${e(r.title)} · <b>${fmt(r.count)}</b></li>`).join('')+'</ol>':'<p>Belum ada aktivitas.</p>'
+ };
+ return `<h3>Analytics karya · 30 hari</h3><div class="cols"><div class="pane"><b>Paling sering dibuka</b>${list('views')}</div><div class="pane"><b>Paling sering diputar</b>${list('plays')}</div></div>
+ <small>Sejak fitur aktif. Pemutaran audio dan video di detail karya dihitung sekali hingga selesai. Sematan eksternal seperti YouTube tidak dihitung.</small>`
+}
+
 function reviews(){
  return `<p>Gunakan ulasan asli dengan izin pemberi ulasan. Hanya entri yang dicentang untuk tayang dan sudah disimpan yang muncul di beranda.</p>
  ${btn('review','+ Tambah testimoni','','primary')}
@@ -344,7 +412,7 @@ function render(){
  $('#tabs').innerHTML=Object.entries(tabs).map(([id,label])=>btn('tab',label,id,tab===id?'active':'')).join('');
  $('#heading').textContent=tabs[tab];
  $('.savebar').hidden=tab==='home'||tab==='library';
- $('#panel').innerHTML=({home,order:orderEditor,works:editing<0?worklist:project,cats,hero,extras,toolkit,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
+ $('#panel').innerHTML=({home,timeline:historyEditor,honors:historyEditor,studio:studioOptions,order:orderEditor,works:editing<0?worklist:project,cats,hero,extras,toolkit,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
  if(tab==='home'){visits();$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}
  if(tab==='library')loadLibrary('');
  if(tab==='works'&&editing<0)search();
@@ -397,12 +465,21 @@ $('#editor').oninput=ev=>{
  if(el.id==='tags'){get('works.'+editing).tags=tagsFromInput(el.value);change();return}
  if(!path)return;
  bind(path,el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value);change();
+ if(path==='color'||path==='glow'){
+  $('#power').textContent=d.glow+'%';
+  $('#swatch b').style.color=d.color;
+  $('#swatch').style.background='radial-gradient(ellipse,color-mix(in srgb,'+d.color+' '+d.glow*.22+'%,transparent),transparent 75%)'
+ }
  if(path==='fx.volume')$('#fxVol').textContent=el.value+'%';
  if(path.startsWith('links.')){const i=path.split('.')[1];$('#network'+i).innerHTML=card(d.links[i])}
  if(path.startsWith('objects.'))showObj()
 };
 $('#editor').onchange=ev=>{
  const el=ev.target,{path,rename,vis}=el.dataset;
+ if(el.id==='restoreFile'||el.id==='cvUpload'){
+  const file=el.files[0];el.value='';
+  if(file)run(()=>el.id==='cvUpload'?uploadCV(file):restore(file));return
+ }
  if(el.id==='fxFile'){
   const file=el.files[0];el.value='';
   if(file)run(async()=>{stopClick();note('Menyiapkan suara…');await clickFile(file)});
@@ -495,6 +572,10 @@ document.addEventListener('click',event=>{
   render();scrollTo({top:0,behavior:'instant'});return
  }
  switch(a){
+  case 'backup':return backup();
+  case 'milestone':d[tab].push({id:uid(),title:'',when:'',info:'',photo:'',live:false});break;
+  case 'defaultTheme':d.color='#b9ff4c';d.glow=100;break;
+  case 'detachCV':d.cv='';d.showCV=false;break;
   case 'first':d.works.unshift(...d.works.splice(i,1));break;
   case 'link':d.works[editing].media.push({type:'link',src:'',label:''});break;
   case 'tag':{const w=d.works[editing],t=d.tags[i];w.tags=w.tags.includes(t)?w.tags.filter(x=>x!==t):[...w.tags,t];break}
@@ -572,6 +653,8 @@ async function persist(){
 $('#editor').onsubmit=ev=>{
  ev.preventDefault();if(!dirty)return note('Belum ada perubahan.');
  run(async()=>{
+  if(d.maintenance&&!original.maintenance&&!confirm('Tutup sementara situs publik? Admin tetap dapat diakses.'))return;
+  if(d.showCV&&!d.cv)throw Error('Unggah PDF atau matikan tombol Download CV.');
   note('Menyimpan…');
   const next=await persist();
   if(!next)return note('Belum disimpan. Isianmu tetap ada di sini.');

@@ -1,5 +1,5 @@
 import {get,put,BlobPreconditionFailedError} from '@vercel/blob';
-import {auth,same} from '../lib/core.js';
+import {auth,same,read,visible} from '../lib/core.js';
 
 // Only aggregate daily counters. Never store network identifiers, full URLs or referrers.
 const key='portfolio/visits-v1.json';
@@ -16,16 +16,32 @@ export default async function handler(req,res){
   if(req.method==='GET'){
    if(!auth(req)||!same(req))return res.status(403).json({error:'Silakan masuk.'});
    const {days}=await counts();
-   return res.json({days:Array.from({length:30},(_,i)=>({date:day(i),views:days[day(i)]?.views||0,visits:days[day(i)]?.visits||0}))})
+   const rankings=new Map();
+   for(let i=0;i<30;i++)for(const [id,entry] of Object.entries(days[day(i)]?.works||{})){
+    const total=rankings.get(id)||{id,views:0,plays:0};
+    total.views+=entry.views;total.plays+=entry.plays;rankings.set(id,total)
+   }
+   return res.json({rankings:[...rankings.values()],days:Array.from({length:30},(_,i)=>({date:day(i),views:days[day(i)]?.views||0,visits:days[day(i)]?.visits||0}))})
   }
   const body=req.body;
   if(req.method!=='POST'||req.headers['sec-fetch-site']!=='same-origin'||req.headers['x-studio']!=='view'||typeof body?.start!=='boolean')return res.status(400).end();
   if(auth(req)||process.env.VERCEL_ENV==='preview'||req.headers.dnt==='1')return res.status(204).end();
+  const play=body.play===true,id=body.work;
+  if(id||play){
+   if(typeof id!=='string'||!/^[a-z0-9_-]{1,70}$/i.test(id)||Object.hasOwn(Object.prototype,id))return res.status(400).end();
+   const work=visible(await read()).works.find(w=>w.id===id);
+   if(!work||play&&!work.media.some(m=>['audio','video'].includes(m.type)))return res.status(204).end()
+  }
   for(let i=0;i<3;i++){
    const {days,etag}=await counts(),today=day();
    for(const d of Object.keys(days))if(d<day(29))delete days[d];
    const row=days[today]??={visits:0,views:0};
-   row.views++;if(body.start)row.visits++;
+   if(!play){row.views++;if(body.start)row.visits++}
+   if(id){
+    row.works??={};
+    const work=row.works[id]??={views:0,plays:0};
+    work[play?'plays':'views']++
+   }
    try{
     await put(key,JSON.stringify(days),{access:'private',contentType:'application/json',addRandomSuffix:false,...(etag?{allowOverwrite:true,ifMatch:etag}:{allowOverwrite:false})});
     return res.status(204).end()

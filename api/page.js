@@ -77,19 +77,36 @@ const intro=`<div id="intro" aria-hidden="true"><svg viewBox="0 0 48 48"><rect w
  <path d="M5 20H9V28H5Z M13 13H17V35H13Z M21 7H25V41H21Z M29 13H33V35H29Z M37 20H41V28H37Z">
  <animate attributeName="d" dur=".75s" fill="freeze" values="M5 20 9 20 9 28 5 28Z M13 13 17 13 17 35 13 35Z M21 7 25 7 25 41 21 41Z M29 13 33 13 33 35 29 35Z M37 20 41 20 41 28 37 28Z;M5 16 9 16 9 32 5 32Z M13 9 17 9 17 39 13 39Z M21 15 25 15 25 33 21 33Z M29 8 33 8 33 40 29 40Z M37 15 41 15 41 33 37 33Z;M14 12 21 12 12 34 5 34Z M14 12 30 12 27 19 12 19Z M21 22 28 22 23 34 16 34Z M21 22 32 22 29 29 19 29Z M37 12 44 12 35 34 28 34Z"/>
  </path></svg><b>RAFLI STUDIO</b></div>`;
+function theme(d){
+ const color=/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#b9ff4c',glow=Number(d.glow??100);
+ const light=color==='#b9ff4c'?'#397409':`color-mix(in srgb,${color} 48%,black)`;
+ const ink=color==='#b9ff4c'?color:`color-mix(in srgb,${color} 68%,white)`;
+ return `<style>:root{--ink:${ink};--lime:${ink};--halo:color-mix(in srgb,${color} ${glow*.11}%,transparent)}
+ :root[data-theme=light]{--ink:${light};--lime:${ink};--halo:color-mix(in srgb,${color} ${glow*.2}%,transparent)}
+ .aura{opacity:${Math.min(1,glow/100)}}</style>`
+}
+const cv=d=>d.showCV?'<a class="cvLink" href="/api/cv" download>Download CV ↓</a>':'';
+function milestones(d,key){
+ const awards=key==='honors',items=d[key];
+ if(!items?.length)return '';
+ return `<section class="wrap block border reveal" id="${key}"><h2>${awards?'Certificates <em>&amp; Awards.</em>':'Creative <em>Journey.</em>'}</h2>
+ <ol class="${awards?'awards':'milestones'}">${items.map(t=>`<li>
+ ${awards?`<button class="photo" type="button" aria-label="Perbesar ${e(t.title)}"><img src="${e(t.photo)}" alt="${e(t.title)}" loading="lazy"></button>`:''}
+ ${t.when?`<small>${e(t.when)}</small>`:''}<h3>${e(t.title)}</h3>${t.info?`<p>${e(t.info)}</p>`:''}</li>`).join('')}</ol></section>${awards?lightbox:''}`
+}
 function home(d){
  const has=d.objects.length,selected=d.works.filter(w=>w.featured);
  const parts=d.title.split(' '),last=parts.length>1?parts.pop():'',first=parts.shift();
  const hero=`<div class="scene"><section class="hero wrap ${has?'':'solo'}">
  <div class="words">${d.tagline?`<div class="eyebrow"><svg class="signal" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M1.2 9V15M6.6 5V19M12 1V23M17.4 5.5V18.5M22.8 9V15"/></svg>${e(d.tagline)}</div>`:''}
  <h1><span>${e(first)}</span>${last?`<span>${e(parts.join(' '))} <em>${e(last)}</em></span>`:''}</h1>
- <p id="bio" data-en="${e(d.bioEn)}">${e(d.bio)}</p>${statusBadge(d)}<div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div></div>
+ <p id="bio" data-en="${e(d.bioEn)}">${e(d.bio)}</p>${statusBadge(d)}<div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div>${cv(d)}</div>
  ${has?`<div class="stage" aria-label="Objek kreatif"><div class="aura"></div><div class="board">${d.objects.map(object).join('')}</div>
  <div class="art-controls"><button id="motion" aria-label="Jeda animasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button><button id="shape" title="Ganti fokus visual"><span id="shapeName">${e(d.objects[0].label)}</span><span class="next">→</span></button></div></div>`:''}</section></div>`;
  const blocks={hero,...bottom(d),demo:d.demos.length?`<div class="wrap">${demo(d)}</div>`:'',
   selected:!d.hidden.includes('selected')&&selected.length?`<section class="wrap block border reveal" id="karya"><div class="sectiontitle"><h2>Selected <em>Works.</em></h2><a href="/works">View All Works ↗</a></div><div class="cards selected">${selected.map(w=>tile(w,d)).join('')}</div></section>`:'',
   explore:!d.hidden.includes('explore')&&d.categories.length?`<section class="wrap block border reveal"><h2>Eksplorasi <em>bidang.</em></h2><div class="browse">${d.categories.map(c=>`<a href="/works?cat=${c.id}"><span>${glyph(c.icon)}</span>${e(c.name)} <small>${d.works.filter(w=>w.category===c.id).length} karya ↗</small></a>`).join('')}</div></section>`:'',
-  tools:toolsList(d),reviews:testimonials(d)};
+  timeline:milestones(d,'timeline'),honors:milestones(d,'honors'),tools:toolsList(d),reviews:testimonials(d)};
  return d.homeOrder.map(key=>blocks[key]).join('')
 
 }
@@ -100,7 +117,7 @@ function toolsList(d){
 }
 function about(d){
  return `<div class="wrap block profile"><div class="eyebrow">${e(d.intro||'About Me')}</div><h1>${e(d.name||d.header)}</h1>
- <div class="profilebody">${d.portrait?`<img src="${e(d.portrait)}" alt="${e(d.name)}">`:''}
+ ${cv(d)}<div class="profilebody">${d.portrait?`<img src="${e(d.portrait)}" alt="${e(d.name)}">`:''}
  <div>${d.about?`<p class="lead" data-en="${e(d.aboutEn)}">${e(d.about)}</p>`:''}
  ${Object.entries(fields).slice(3).map(([k,name])=>d[k]?`<section class="fact reveal"><h3>${name}</h3><p>${e(d[k])}</p></section>`:'').join('')}
  <div class="actions"><a class="btn" href="/works">Lihat karya ↗</a>${contact(d)?'<a href="#kontak">Hubungi aku ↓</a>':''}</div></div></div></div>`
@@ -131,6 +148,11 @@ export default async function handler(req,res){
  const page=path==='/api/page'?String(req.query?.route||'home'):path.slice(1)||'home';
  if(page==='robots.txt')return res.setHeader('Content-Type','text/plain; charset=utf-8'),res.end('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/site\nDisallow: /api/library\nSitemap: '+base+'/sitemap.xml');
  const d=visible(await read());
+ if(d.maintenance){
+  res.statusCode=503;res.setHeader('Retry-After','3600');res.setHeader('Content-Type','text/html; charset=utf-8');
+  return res.end(`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(d.brand)} · Maintenance</title><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script>${theme(d)}</head>
+  <body style="display:grid;place-items:center;min-height:100svh;background:radial-gradient(ellipse at center,var(--halo),transparent 70%),var(--bg)"><main class="wrap" style="text-align:center;max-width:760px;overflow-wrap:anywhere"><img src="/icon.svg" width="62" alt=""><p>${e(d.brand)}</p><h1 style="font-size:clamp(40px,7vw,84px)">Segera <em>kembali.</em></h1><p>${e(d.notice||'Portofolio sedang diperbarui. Silakan mampir lagi nanti.')}</p></main></body></html>`)
+ }
  if(page==='sitemap.xml'){
   res.setHeader('Content-Type','application/xml; charset=utf-8');return res.end('﻿<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/works','/about',...d.works.map(w=>'/works/'+w.id)].map(p=>'<url><loc>'+base+p+'</loc></url>').join('')+'</urlset>')
  }
@@ -150,7 +172,7 @@ export default async function handler(req,res){
  <title>${e(title)}</title><meta name="description" content="${e(desc)}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><meta property="og:site_name" content="${e(d.brand)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}"><meta property="og:image" content="${e(base+image)}"><meta name="twitter:card" content="summary_large_image">
  <link rel="icon" href="${e(d.favicon||'/icon.svg')}"><link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>
- <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><script type="module" src="/site.js"></script></head>
+ <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><link rel="stylesheet" href="/portfolio.css">${theme(d)}<script type="module" src="/site.js"></script></head>
  <body id="atas" data-cursor="${d.cursorGlow===false?'off':'on'}">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img src="/icon.svg" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
  <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
  <div class="tools"><button class="language" type="button" aria-label="Switch to English">EN</button>${d.fx.enabled?`<button class="circle" id="sound-fx" data-volume="${d.fx.volume}" data-audio="${e(d.fx.audio)}"  aria-label="Aktifkan efek suara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button>`:''}<button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>

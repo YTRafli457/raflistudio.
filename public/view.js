@@ -20,7 +20,7 @@ function thumbnail(src,sizes){
  const path=e(src)+'&amp;w=';
  return 'src="'+path+'900" srcset="'+path+'260 260w, '+path+'480 480w, '+path+'900 900w" sizes="'+sizes+'"'
 }
-export const cover=w=>w.cover||w.media.find(m=>m.type==='image')?.src;
+export const cover=w=>w.cover||w.after||w.media.find(m=>m.type==='image')?.src;
 export function category(w,d){
  const c=d.categories.find(c=>c.id===w.category);
  return [c?.name,c?.subs.find(s=>s.id===w.sub)?.name].filter(Boolean).map(e).join(' / ')
@@ -64,11 +64,17 @@ export function medium(m,i,w){
  return youtube+`<a class="btn" href="${src}" ${external}>${e(m.label||'Buka tautan')} ↗</a>`
 }
 export function detail(w,d){
- return `<article class="project">
+ return `<article class="project" data-work="${e(w.id)}">
  <div class="eyebrow">${category(w,d)}</div><h1 data-en="${e(w.titleEn)}">${e(w.title)}</h1>
  ${w.tags.length?`<div class="chips">${w.tags.map(t=>`<a href="/works?tag=${encodeURIComponent(t)}">${e(t)}</a>`).join('')}</div>`:''}
  ${w.desc?`<p class="lead" data-en="${e(w.descEn)}">${e(w.desc)}</p>`:''}
  ${appRow(w,d)}
+ ${w.before&&w.after?`<figure class="compare" style="--split:50%">
+ <img loading="lazy" src="${e(w.after)}" alt="After · ${e(w.title)}">
+ <img loading="lazy" src="${e(w.before)}" alt="Before · ${e(w.title)}">
+ <span>Before</span><span>After</span><i aria-hidden="true">↔</i>
+ <input type="range" min="0" max="100" value="50" aria-label="Before / After">
+ </figure>`:''}
  ${w.cover&&!w.media.some(m=>['image','video','audio'].includes(m.type))?`<img src="${e(w.cover)}" alt="${e(w.title)}">`:''}
  <div class="media">${w.media.map((m,i)=>`<figure>${medium(m,i,w)}${m.label&&['image','video'].includes(m.type)?`<figcaption>${e(m.label)}</figcaption>`:''}</figure>`).join('')}</div>
  ${Object.entries(details).map(([k,label])=>w[k]?`<div class="fact"><b>${label}</b><p>${e(w[k])}</p></div>`:'').join('')}

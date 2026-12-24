@@ -1,0 +1,26 @@
+.compare{margin:32px auto;position:relative;isolation:isolate;overflow:hidden;border-radius:20px;background:var(--surface,#151715);width:100%;max-width:1060px}
+.compare img{display:block;width:100%;max-height:78vh;object-fit:contain}
+.compare img+img{position:absolute;inset:0;height:100%;clip-path:inset(0 calc(100% - var(--split)) 0 0);background:var(--surface,#151715)}
+.compare span,.compare i{position:absolute;pointer-events:none;border-radius:99px}
+.compare span{top:14px;left:14px;background:#101510db;color:white;font:600 13px system-ui;padding:6px 13px}
+.compare span+span{left:auto;right:14px}
+.compare i{top:50%;left:var(--split);transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;background:var(--lime,#b9ff4c);color:#101510;font:24px system-ui;box-shadow:0 2px 15px #0005}
+.compare i:before{content:"";position:absolute;top:-100vh;bottom:-100vh;width:2px;background:inherit;z-index:-1}
+.compare input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.compare:focus-within{outline:3px solid var(--ink,#b9ff4c);outline-offset:4px}
+.milestones,.awards{margin-top:38px;list-style:none;padding:0;overflow-wrap:anywhere}
+.milestones li{position:relative;margin-left:9px;padding:0 0 38px 32px;border-left:1px solid var(--line)}
+.milestones li:before{content:"";position:absolute;top:6px;left:-7px;width:13px;height:13px;border-radius:50%;background:var(--ink);box-shadow:0 0 20px var(--halo)}
+.milestones li:last-child{border-color:transparent}
+.milestones small,.awards small{font:14px Plex,monospace;color:var(--ink)}
+.milestones h3,.awards h3{margin:9px 0;font-size:clamp(20px,2vw,28px)}
+.milestones p,.awards p{max-width:65ch;color:var(--muted);white-space:pre-line}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:22px}
+.awards li{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px;min-width:0}
+.awards button.photo{display:block;width:100%;margin-bottom:20px;cursor:zoom-in}
+.awards button.photo img{width:100%;aspect-ratio:1.5;object-fit:contain;border-radius:10px}
+.cvLink{display:inline-flex;align-items:center;gap:10px;color:var(--ink);border:1px solid var(--line);padding:11px 19px;border-radius:40px;margin-top:20px;font-weight:700}
+.cvLink:hover{background:var(--halo)}
+:root[data-theme] #mouse-light:before{background:radial-gradient(circle,var(--halo),transparent 68%)}
+:root[data-theme] .signal{filter:drop-shadow(0 0 5px var(--halo))}
+:root[data-theme] #intro svg{filter:drop-shadow(0 0 28px var(--halo))}

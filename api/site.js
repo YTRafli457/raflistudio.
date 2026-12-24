@@ -31,6 +31,7 @@ export default async function handler(req,res){
   }
   if(!auth(req))return fail(401,'Sesi berakhir. Silakan masuk lagi.');
   if(process.env.VERCEL_ENV==='preview')return fail(403,'Pratinjau hanya untuk membaca.');
+  if(body.action==='validate') {try{return res.json(clean(body.data))}catch(e){return fail(400,e.message)}}
   if(body.action!=='save')return fail(400,'Perintah tidak dikenal.');
   let data;
   try{data=clean(body)}catch(e){return fail(400,e.message)}
