@@ -23,5 +23,5 @@ export function username(url){try{const u=new URL(url);let a=u.pathname.split('/
 
 export const availability={hidden:'Sembunyikan status',open:'Terbuka untuk proyek baru',limited:'Slot proyek terbatas',closed:'Belum menerima proyek baru'};
 
-export const homeBlocks={hero:'Perkenalan & visual utama',demo:'Demo suara',selected:'Selected Works',explore:'Eksplorasi bidang',tools:'Tools I Use',timeline:'Creative Journey',honors:'Certificates & Awards',reviews:'Testimoni',contact:'Kontak',social:'Media sosial'};
+export const homeBlocks={hero:'Perkenalan & visual utama',demo:'Demo suara',selected:'Selected Works',explore:'Eksplorasi bidang',tools:'Tools I Use',timeline:'Creative Journey',honors:'Certificates & Awards',reviews:'Testimoni',showreel:'Showreel',services:'Jasa & harga',clients:'Klien',faq:'FAQ',contact:'Kontak',social:'Media sosial'};
 export const defaultOrder=()=>Object.keys(homeBlocks);

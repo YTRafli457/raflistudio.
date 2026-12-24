@@ -1,3 +1,4 @@
+import './experience.js';
 import {en} from './language.js';
 import './interactions.js';
 import './extras.js';
@@ -79,6 +80,10 @@ if(letter){
   const via=(event.submitter||letter.querySelector('button')).dataset;
   const name=$('#sender').value.trim(),reply=$('#reply').value.trim();
   const message=[(en?'Hi Rafli, I’m ':'Halo Rafli, aku ')+name+'.','',brief.value.trim()];
+  if($('#service')){
+   const fields=[['Jasa',$('#service').selectedOptions[0].text],['Anggaran',$('#budget').value],['Target',$('#due').value]]
+   message.push('',...fields.filter(x=>x[1]).map(x=>x.join(' · ')))
+  }
   if(reply)message.push('',(en?'Reply to: ':'Email untuk balasan: ')+reply);
   const body=encodeURIComponent(message.join('\r\n'));
   if(via.web)location.assign('https://web.whatsapp.com/send?phone='+via.web+'&text='+body);

@@ -17,7 +17,10 @@ function inquiry(d){
  <p>Ceritakan proyekmu, dari konsep visual sampai karakter yang butuh suara.</p>
  ${mail?`<button type="button" id="copy" data-mail="${e(mail)}">Salin email</button>`:''}</div>
  <form class="letter" id="letter" hidden>
- <h3>Kirim pesan</h3>
+ <h3>${d.features?.inquiry?'Ceritakan proyekmu':'Kirim pesan'}</h3>
+ ${d.features?.inquiry?`<label>Jasa<select id="service"><option value="">Konsultasi umum</option>${(d.services.length?d.services:d.categories).map(t=>`<option value="${t.id}">${e(t.title||t.name)}</option>`).join('')}</select></label>
+ <label>Anggaran (opsional)<input id="budget" placeholder="Mis. Rp500.000" maxlength="60"></label>
+ <label>Target selesai (opsional)<input type="date" id="due"></label>`:''}
  <label>${icon('M5 21v-2a7 5 0 0 1 14 0v2 M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0')} Nama
  <input id="sender" autocomplete="name" placeholder="Rusdi Barbershop" maxlength="70" required pattern=".*\\S.*"></label>
  <label>${envelope} Email <small>(opsional)</small>
@@ -116,16 +119,37 @@ function milestones(d,key){
  ${awards?`<button class="photo" type="button" aria-label="Perbesar ${e(t.title)}"><img src="${e(t.photo)}" alt="${e(t.title)}" loading="lazy"></button>`:''}
  ${t.when?`<small>${e(t.when)}</small>`:''}<h3>${e(t.title)}</h3>${t.info?`<p>${e(t.info)}</p>`:''}</li>`).join('')}</ol></section>${awards?lightbox:''}`
 }
+function business(d){
+ const section=(name,title,body)=>`<section class="wrap block border reveal" id="${name}"><h2>${title}</h2>${body}</section>`
+ const canAsk=d.features?.inquiry&&(d.whatsapp||d.email)
+ return {
+ showreel:d.reel?section('showreel','Studio <em>Reel.</em>',`<div class="reel">
+ <video preload="metadata" playsinline controls src="${e(d.reel)}" ${d.reelPoster?`poster="${e(d.reelPoster)}"`:''}></video>
+ <div><strong>${e(d.reelTitle||d.brand)}</strong><button class="cvLink" id="cinema">⛶ Layar penuh</button></div></div>`):'',
+ services:d.services?.length?section('services','Jasa &amp; <em>harga.</em>',`<div class="serviceGrid">${d.services.map(t=>`<article><h3>${e(t.title)}</h3><p>${e(t.info)}</p><strong>${t.price?'Mulai '+e(t.price):'Harga sesuai proyek'}</strong>${canAsk?`<a href="#kontak" class="cvLink" data-service="${t.id}">Pesan jasa ↗</a>`:''}</article>`).join('')}</div>`):'',
+ clients:d.clients?.length?section('clients','Pernah <em>berkolaborasi.</em>',`<ul class="clientGrid">${d.clients.map(t=>`<li><img width="128" height="64" loading="lazy" src="${e(t.photo)}&amp;w=260" alt=""><span>${e(t.title)}</span></li>`).join('')}</ul>`):'',
+ faq:d.faq?.length?section('faq','Sering <em>ditanyakan.</em>',d.faq.map(t=>`<details><summary>${e(t.title)}</summary><p>${e(t.info)}</p></details>`).join('')):''
+ }
+}
+function focusSwitch(d){
+ if(!d.features?.dynamic||!d.categories.length)return ''
+ return `<label class="focusPick">Jelajahi bidang<select id="fieldPick"><option value="">Semua bidang</option>${d.categories.map(c=>{
+ const works=d.works.filter(w=>w.category===c.id)
+ const art=works.find(w=>w.thumbnail||cover(w))
+ return `<option value="${c.id}" data-img="${e(art?.thumbnail||(art&&cover(art))||'')}" data-n="${works.length}">${e(c.name)}</option>`
+ }).join('')}</select></label>`
+}
+
 function home(d){
  const has=d.objects.length,selected=d.works.filter(w=>w.featured);
  const parts=d.title.split(' '),last=parts.length>1?parts.pop():'',first=parts.shift();
  const hero=`${d.banner?`<div class="wrap"><img class="studioBanner" src="${e(d.banner)}" alt="" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:22px"></div>`:''}<div class="scene"><section class="hero wrap ${has?'':'solo'}">
  <div class="words">${d.tagline?`<div class="eyebrow"><svg class="signal" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M1.2 9V15M6.6 5V19M12 1V23M17.4 5.5V18.5M22.8 9V15"/></svg>${e(d.tagline)}</div>`:''}
  <h1><span>${e(first)}</span>${last?`<span>${e(parts.join(' '))} <em>${e(last)}</em></span>`:''}</h1>
- <p id="bio" data-en="${e(d.bioEn)}">${e(d.bio)}</p>${statusBadge(d)}<div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div>${cv(d)}</div>
+ <p id="bio" data-en="${e(d.bioEn)}">${e(d.bio)}</p>${statusBadge(d)}${focusSwitch(d)}<div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div>${cv(d)}</div>
  ${has?`<div class="stage" aria-label="Objek kreatif"><div class="aura"></div><div class="board">${d.objects.map(object).join('')}</div>
  <div class="art-controls"><button id="motion" aria-label="Jeda animasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button><button id="shape" title="Ganti fokus visual"><span id="shapeName">${e(d.objects[0].label)}</span><span class="next">→</span></button></div></div>`:''}</section></div>`;
- const blocks={hero,...bottom(d),demo:d.demos.length?`<div class="wrap">${demo(d)}</div>`:'',
+ const blocks={hero,...business(d),...bottom(d),demo:d.demos.length?`<div class="wrap">${demo(d)}</div>`:'',
   selected:!d.hidden.includes('selected')&&selected.length?`<section class="wrap block border reveal" id="karya"><div class="sectiontitle"><h2>Selected <em>Works.</em></h2><a href="/works">View All Works ↗</a></div><div class="cards selected">${selected.map(w=>tile(w,d)).join('')}</div></section>`:'',
   explore:!d.hidden.includes('explore')&&d.categories.length?`<section class="wrap block border reveal"><h2>Eksplorasi <em>bidang.</em></h2><div class="browse">${d.categories.map(c=>`<a href="/works?cat=${c.id}"><span>${glyph(c.icon)}</span>${e(c.name)} <small>${d.works.filter(w=>w.category===c.id).length} karya ↗</small></a>`).join('')}</div></section>`:'',
   timeline:milestones(d,'timeline'),honors:milestones(d,'honors'),tools:toolsList(d),reviews:testimonials(d)};
@@ -153,7 +177,7 @@ function works(d){
  <select id="tag" aria-label="Tag" ${d.tags.length?'':'hidden'}><option value="">Semua tag</option>${d.tags.map(t=>opt(t,t)).join('')}</select>
  <select id="sort" aria-label="Urutan"><option value="">Urutan studio</option><option value="az">Judul A–Z</option><option value="new">Tahun terbaru</option><option value="old">Tahun terlama</option></select></div>
  <div id="count" role="status">${d.works.length} karya</div>
- <div id="gallery" class="cards">${d.works.map(w=>tile(w,d)).join('')}</div>
+ <div id="gallery" class="cards${d.features?.masonry?' masonry':''}">${d.works.map(w=>tile(w,d)).join('')}</div>
  <p id="empty" ${d.works.length?'hidden':''}>${d.works.length?'Belum ada karya yang cocok. <a href="/works">Hapus filter ↗</a>':'Belum ada karya yang dipublikasikan.'}</p></section>`
 }
 function single(d,w){
@@ -211,12 +235,13 @@ export default async function handler(req,res){
  <title>${e(title)}</title><meta name="description" content="${e(desc)}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><meta property="og:site_name" content="${e(d.brand)}"><meta property="og:title" content="${e(page==='home'&&d.socialTitle||title)}"><meta property="og:description" content="${e(page==='home'&&d.socialDesc||desc)}"><meta property="og:image" content="${e(base+image)}"><meta name="twitter:card" content="summary_large_image">
  <link rel="icon" href="${e(d.favicon||'/icon.svg')}"><link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>
- <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><link rel="stylesheet" href="/portfolio.css">${theme(d)}<script type="module" src="/site.js"></script></head>
- <body id="atas" data-cursor="${d.cursorGlow===false?'off':'on'}">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img style="object-fit:contain" src="${e(d.brandImage||'/icon.svg')}" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
+ <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><link rel="stylesheet" href="/portfolio.css"><link rel="stylesheet" href="/experience.css">${d.features?.transitions?'<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root){animation:fadeOut .18s ease both}::view-transition-new(root){animation:fadeIn .28s ease both}main{animation:fadeIn .28s ease both}}</style>':''}${theme(d)}<script type="module" src="/site.js"></script></head>
+ <body id="atas" data-playlist="${d.features?.playlist?'yes':'no'}" data-logo="${d.features?.watermark?e(d.brandImage||'/icon.svg'):''}" data-cursor="${d.cursorGlow===false?'off':'on'}">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img style="object-fit:contain" src="${e(d.brandImage||'/icon.svg')}" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
  <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
  <div class="tools"><button class="language" type="button" aria-label="Switch to English">EN</button>${d.fx.enabled?`<button class="circle" id="sound-fx" data-volume="${d.fx.volume}" data-audio="${e(d.fx.audio)}"  aria-label="Aktifkan efek suara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button>`:''}<button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
  <main id="main">${page==='card'?card(d):project?single(d,project):page==='about'?about(d)+toolsList(d):page==='works'?works(d):home(d)}</main>${end(d,page==='home')}</body></html>`;
 
- res.setHeader('Content-Type','text/html; charset=utf-8');res.end(req.method==='POST'?html.replace('id="atas"','id="atas" data-preview="true"'):html)
+ res.setHeader('Content-Type','text/html; charset=utf-8');const rendered=d.features?.watermark?html.replace(/<(?:img|video)\b[^>]*>/g,tag=>tag.replace(/(\/api\/media\?id=(?:cl-)?[a-f0-9]{32}\.(?:jpg|png|webp))(?=["&])/g,'$1&amp;wm=1')):html
+ res.end(req.method==='POST'?rendered.replace('id="atas"','id="atas" data-preview="true"'):rendered)
  }catch(err){console.error('page',err.name);res.status(503).end('Halaman belum dapat dimuat. Silakan coba lagi.')}
 }

@@ -105,3 +105,12 @@ body.sidePreview #tabs button{white-space:nowrap;width:auto}
 body.sidePreview .sectiontitle{flex-wrap:wrap;gap:10px}
 body.sidePreview .cols{grid-template-columns:1fr}
 @media(max-width:1149px){body.sidePreview #sitePreview{width:95vw}body.sidePreview .manage{width:95%}}
+[data-handle]{display:inline-grid;place-items:center;cursor:grab;touch-action:none;user-select:none;font-size:26px;color:var(--accent,#91be38);width:44px;height:44px}
+.dragging{opacity:.55}.dropOver{outline:2px dashed #91be38}
+.monthGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;align-items:center;margin:20px 0}
+.manage .monthGrid button,.monthGrid span{min-width:0;padding:9px 0;font-size:13px}
+.spark{display:flex;gap:2px;height:140px;align-items:end}
+.manage .spark button[data-act=point]{background:#92c13c;flex:1;min-width:0;min-height:5px;border:0;padding:0;border-radius:3px}
+.manage .spark button:focus{background:#47bba4}
+#checks,.lib,.monthGrid,#agenda{overflow-wrap:anywhere}
+@media(min-width:921px){#tabs{max-height:72vh;overflow-y:auto}}

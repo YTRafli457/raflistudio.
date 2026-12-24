@@ -43,6 +43,9 @@ export default async function handler(req,res){
   try{data=clean(body)}catch(e){return fail(400,e.message)}
   const before=await read();
   if(!sameVersion(body.version,before.version))return conflict();
+  const labels={works:'Karya',trash:'Sampah',services:'Jasa',faq:'FAQ',clients:'Klien',features:'Visual',reel:'Showreel',reelLive:'Showreel',homeOrder:'Urutan beranda',categories:'Kategori',links:'Akun sosial',fileGroups:'Folder',folders:'Folder',demos:'Suara',testimonials:'Testimoni',timeline:'Perjalanan',honors:'Penghargaan',objects:'Hero',software:'Aplikasi',maintenance:'Maintenance'}
+  const areas=[...new Set(Object.keys(data).filter(k=>JSON.stringify(data[k])!==JSON.stringify(before[k])).map(k=>labels[k]||'Pengaturan'))]
+  data.activity=[{time:Date.now(),areas,added:data.works.filter(w=>!before.works.some(x=>x.id===w.id)).length,removed:before.works.filter(w=>!data.works.some(x=>x.id===w.id)).length},...(before.activity||[])].slice(0,100)
   const revision=await snapshot(before);
   let saved;
   try{saved=await save(data,before.version)}

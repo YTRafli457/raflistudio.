@@ -9,7 +9,8 @@ import {logos} from './public/logos.js';
 import {appLogo,e,opt,object,objectStyle,category,social,detail} from './public/view.js';
 import {players} from './public/player.js';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
-const tabs={home:'Ringkasan',history:'Riwayat versi',seo:'SEO Manager',digital:'Kartu digital',compressor:'Kompres media',order:'Urutan beranda',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Voice Booth & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',timeline:'Creative Journey',honors:'Certificates & Awards',settings:'Pengaturan',studio:'Tema, CV & Backup'};
+import {rateCard} from './public/ratecard.js'
+const tabs={home:'Ringkasan',experience:'Visual & Showreel',services:'Jasa & Harga',clients:'Klien',faq:'FAQ',calendar:'Kalender konten',trash:'Sampah',activity:'Aktivitas',checker:'Cek tautan',analytics:'Analitik',history:'Riwayat versi',seo:'SEO Manager',digital:'Kartu digital',compressor:'Kompres media',order:'Urutan beranda',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Voice Booth & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',timeline:'Creative Journey',honors:'Certificates & Awards',settings:'Pengaturan',studio:'Tema, CV & Backup'};
 const states={draft:'Draf',published:'Publik',hidden:'Disembunyikan'};
 const mime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','audio/webm':'weba','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav','audio/ogg':'ogg','video/mp4':'mp4','video/webm':'webm'};
 const uid=()=>crypto.randomUUID().replaceAll('-','');
@@ -29,7 +30,7 @@ async function run(fn){
  try{await fn()}catch(err){note(err.message||'Periksa sambungan internetmu.',true)}
  finally{busy=false;$('#editor').inert=false;$('#login').inert=false}
 }
-function accept(data){
+function accept(data){initStudio(data);
  original=structuredClone(data);d=data;change(false);$('#login').hidden=true;$('#studio').hidden=false
 }
 async function start(){
@@ -318,7 +319,7 @@ function worklist(){
  return `<div class="row">${btn('new','+ Tambah karya','','primary')}<label class="upload">Unggah massal<input type="file" id="bulkFiles" multiple accept="image/*,audio/*,video/*"></label><input id="find"  type="search" placeholder="Cari karya" aria-label="Cari karya" value="${e(query)}">
  <select id="filter" aria-label="Status">${Object.entries({'':'Semua status',...states,featured:'Pilihan'}).map(([k,v])=>opt(k,v,filter)).join('')}</select>
  <select id="group" aria-label="Kategori">${Object.entries({'':'Semua kategori',...groupById(d.categories)}).map(([k,v])=>opt(k,v,group)).join('')}</select></div>
- ${d.works.map((w,i)=>`<div class="pane item" data-index="${i}"><strong>${e(w.title)}</strong><p>${category(w,d)} · ${w.publishAt&&w.status==='published'&&Date.parse(w.publishAt+':00+07:00')>Date.now()?'Terjadwal · '+e(w.publishAt.replace('T',' '))+' WIB':states[w.status]}${w.status==='published'&&!pub.includes(w)&&(!w.publishAt||Date.parse(w.publishAt+':00+07:00')<=Date.now())?' (kategori disembunyikan)':''}${w.featured?' · ★ Pilihan':''}</p><div class="row">${btn('edit','Edit karya',i)}${i?btn('first','Jadikan pertama',i):''}${move('works',i)}</div></div>`).join('')}<p id="noresults">Belum ada karya yang cocok.</p>`
+ ${d.works.map((w,i)=>`<div class="pane item" data-index="${i}" data-sort="${i}"><span data-handle title="Geser untuk mengurutkan">⠿</span><strong>${e(w.title)}</strong><p>${category(w,d)} · ${w.publishAt&&w.status==='published'&&Date.parse(w.publishAt+':00+07:00')>Date.now()?'Terjadwal · '+e(w.publishAt.replace('T',' '))+' WIB':states[w.status]}${w.status==='published'&&!pub.includes(w)&&(!w.publishAt||Date.parse(w.publishAt+':00+07:00')<=Date.now())?' (kategori disembunyikan)':''}${w.featured?' · ★ Pilihan':''}</p><div class="row">${btn('edit','Edit karya',i)}${btn('duplicate','Duplikat',i)}${i?btn('first','Jadikan pertama',i):''}${move('works',i)}</div></div>`).join('')}<p id="noresults">Belum ada karya yang cocok.</p>`
 }
 function search(){
  let n=0;
@@ -359,7 +360,7 @@ function project(){
  <details><summary>English</summary>${text(p+'.titleEn','Judul (EN)')}${text(p+'.descEn','Deskripsi (EN)','textarea')}</details>
  <label>Tag, pisahkan dengan koma<input id="tags" value="${e(w.tags.join(', '))}"></label>
  <div class="row tags">${d.tags.map((t,i)=>btn('tag',t,i,w.tags.includes(t)?'active':'')).join('')}</div>
- ${pickApps(w)}
+ ${pickApps(w)}${processFields(w,p)}
  ${fileBox(p+'.thumbnail','Thumbnail kartu (opsional)')}${fileBox(p+'.cover','Sampul karya / audio / video')}
  <div class="pane"><h3>Isi proyek</h3><p>Pilih beberapa media sekaligus. Maksimal 60 MB per file. JPG, PNG, GIF, WebP, MP3, M4A, WAV, OGG, MP4 atau WebM.</p>
  <div class="row"><label class="upload">Unggah media<input type="file" multiple data-upload="${p}.media" accept="image/*,audio/*,video/*"></label>${btn('pick','Pustaka',p+'.media')}${btn('link','+ Tautan atau YouTube')}</div>
@@ -429,7 +430,7 @@ async function visits(){
   const week=days.slice(0,7).reverse(),peak=Math.max(1,...week.map(d=>d.visits));
   el.innerHTML=`<div class="metrics">${[[1,'Hari ini'],[7,'7 hari'],[30,'30 hari']].map(([n,l])=>`<div>${l}<strong>${fmt(total(n,'visits'))}</strong>kunjungan<br>${fmt(total(n,'views'))} tampilan</div>`).join('')}</div>
   <div class="week">${week.map(d=>`<div><b>${fmt(d.visits)}</b><i style="height:${Math.round(65*d.visits/peak)}px"></i>${d.date.slice(8)}/${d.date.slice(5,7)}</div>`).join('')}</div>
-  <p>Kunjungan per hari (WIB). Sesi baru setelah 30 menit tanpa membuka halaman di tab ini. Angka perkiraan sejak fitur aktif, tanpa sesi admin.</p>${rankings(rows)}${audienceStats(audience)}`
+  <p>Kunjungan per hari (WIB). Sesi baru setelah 30 menit tanpa membuka halaman di tab ini. Angka perkiraan sejak fitur aktif, tanpa sesi admin.</p>${chart(days,audience?.events)}${rankings(rows)}${audienceStats(audience)}`
  }catch{el.textContent='Statistik belum tersedia. Coba lagi nanti.'}
 }
 function historyEditor(){
@@ -514,7 +515,7 @@ function reviews(){
 }
 function orderEditor(){
  return `<p>Atur bagian beranda dari atas ke bawah. Bagian kosong atau tersembunyi akan dilewati. Menu navigasi dan footer tetap di tempatnya.</p>
- <ol class="orderList">${d.homeOrder.map((key,i)=>`<li class="pane"><strong>${i+1}. ${homeBlocks[key]}</strong><div class="row">
+ <ol class="orderList">${d.homeOrder.map((key,i)=>`<li class="pane" data-sort="${i}"><span data-handle title="Geser untuk mengurutkan">⠿</span><strong>${i+1}. ${homeBlocks[key]}</strong><div class="row">
  ${i?btn('raise','Ke atas',key)+btn('shiftUp','↑ Naik',key):''}
  ${i<d.homeOrder.length-1?btn('shiftDown','↓ Turun',key):''}</div></li>`).join('')}</ol>
  ${btn('defaultOrder','Kembalikan urutan awal')}`
@@ -605,14 +606,125 @@ async function loadLibrary(path){
   }while(cursor);
   if(!path&&tab!=='library')return;
   entries.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
-  files=entries.filter(f=>path.endsWith('.audio')?f.type==='audio':!path||path.endsWith('.media')||f.type==='image'&&(!path.startsWith('objects.')||/\.(webp|png|jpg)$/.test(f.id)));
-  area.innerHTML=`${path?btn('close','Tutup'):'<label class="upload">Unggah file<input type="file" multiple data-upload="library" accept="image/*,audio/*,video/*"></label>'}
+  files=entries.filter(f=>path==='reel'||path.endsWith('.video')?f.type==='video':path.endsWith('.audio')?f.type==='audio':!path||path.endsWith('.media')||f.type==='image'&&(!path.startsWith('objects.')||/\.(webp|png|jpg)$/.test(f.id)));
+  area.innerHTML=`${!path?libraryFolders():""}${path?btn('close','Tutup'):'<label class="upload">Unggah file<input type="file" multiple data-upload="library" accept="image/*,audio/*,video/*"></label>'}
   ${warning?`<p role="alert">${e(warning)}</p>`:''}<p>${files.length} file · ${(files.reduce((s,f)=>s+f.size,0)/1048576).toFixed(2)} MB. File yang dipakai, termasuk di draf, tidak dapat dihapus.</p>
   <div class="lib">${files.map((f,i)=>`<div class="pane">${sample(f)}${!path&&f.type==='image'?imageButton('library:'+i,f.src):''}<small>${e(f.id.slice(0,8))} · ${e(f.id.split('.').pop().toUpperCase())} · ${Math.ceil(f.size/1024).toLocaleString('id-ID')} KB</small>
-  ${path?btn('reuse','Pilih file',i):f.used?'Sedang dipakai':btn('remove','Hapus permanen',i,'danger')}</div>`).join('')}</div>`
+  ${path?'':'<select aria-label="Folder file" data-file-group="'+e(f.id)+'">'+folderMenu(d.fileGroups[f.id])+'</select>'}${path?btn('reuse','Pilih file',i):f.used?'Sedang dipakai':btn('remove','Hapus permanen',i,'danger')}</div>`).join('')}</div>`
  }catch(err){area.textContent=err.message;if(path)area.insertAdjacentHTML('beforeend',btn('close','Tutup'))}
 }
-function render(){
+function initStudio(data){
+ for(const key of ['services','clients','faq','trash','folders','activity'])data[key]??=[]
+ data.fileGroups??={};data.features??={}
+ for(const k of ['transitions','masonry','playlist','dynamic','inquiry'])data.features[k]??=true
+ for(const w of data.works){w.steps??=[];w.bts??=[]}
+ for(const k of defaultOrder())if(!data.homeOrder.includes(k))data.homeOrder.push(k)
+ return data
+}
+function videoBox(path){
+ return `<div class="pane">${get(path)?`<video controls playsinline preload="metadata" style="width:100%;max-height:280px" src="${e(get(path))}"></video>`:''}
+ <div class="row"><label class="upload">Unggah video<input type="file" data-upload="${path}" accept="video/mp4,video/webm"></label>${btn('pick','Pustaka',path)}${get(path)?btn('clear','Lepas video',path):''}</div></div>`
+}
+function experience(){
+ return `<h3>Pengalaman pengunjung</h3><div class="pane">${Object.entries({dynamic:'Hero interaktif berdasarkan kategori',masonry:'Galeri masonry di Works',transitions:'Transisi halaman',playlist:'Playlist, kecepatan & ulang audio',inquiry:'Formulir kebutuhan proyek',watermark:'Watermark otomatis pada foto karya'}).map(([k,v])=>check('features.'+k,v)).join('')}
+ <p>Watermark memakai logo situs pada JPG, PNG, dan WebP di halaman publik. Uji hasilnya sesudah menyimpan. Berkas asli tetap ada di pustaka.</p></div>
+ <h3>Cinematic Showreel</h3>${text('reelTitle','Judul video','text',false,'maxlength="100"')}${videoBox('reel')}${fileBox('reelPoster','Poster video')}${check('reelLive','Tampilkan video di beranda')}`
+}
+function offerings(){
+ const key=tab,service=key==='services',client=key==='clients'
+ return `<p>${service?'Tulis harga lengkap termasuk mata uang dan satuan, misalnya Rp150.000 / desain. PDF hanya memuat jasa yang dicentang.':client?'Gunakan hanya logo klien yang mengizinkan publikasi.':'Pertanyaan dan jawaban yang dicentang tampil di beranda.'}</p>
+ <div class="row">${btn('offer','+ Tambah entri','','primary')}${service?btn('rates','Unduh Rate Card PDF'):''}</div>
+ ${d[key].map((t,i)=>{
+  const p=key+'.'+i
+  return `<div class="pane">${text(p+'.title',client?'Nama klien':service?'Nama jasa':'Pertanyaan','text',true,'maxlength="130"')}
+  ${client?fileBox(p+'.photo','Logo klien'):text(p+'.info',service?'Deskripsi':'Jawaban','textarea',!service,'maxlength="1200"')}
+  ${service?text(p+'.price','Harga mulai dari','text',false,'maxlength="60"'):''}
+  ${check(p+'.live','Tampilkan di beranda')}${move(key,i)}</div>`
+ }).join('')}`
+}
+function processFields(w,p){
+ return ['steps','bts'].map(k=>`<details><summary>${k==='steps'?'Project Timeline':'Behind the Scenes'} · ${w[k]?.length||0}</summary>
+ ${(w[k]||[]).map((t,i)=>{
+ const key=p+'.'+k+'.'+i
+ return `<div class="pane">${text(key+'.title','Judul','text',true,'maxlength="100"')}
+ ${k==='steps'?text(key+'.when','Tanggal / durasi','text',false,'maxlength="60"'):fileBox(key+'.photo','Foto proses')+videoBox(key+'.video')}
+ ${text(key+'.info','Keterangan','textarea',false,'maxlength="800"')}${move(p+'.'+k,i)}</div>`
+ }).join('')}${btn('addProcess','+ Tambah tahap',k)}</details>`).join('')
+}
+function trashPanel(){
+ return `<p>Pulihkan sebagai draf. Hapus permanen melepas karya dari daftar tanpa menghapus file pustaka.</p>${d.trash.map((w,i)=>`<div class="pane"><b>${e(w.title)}</b><p>${stamp(w.deletedAt)}</p><div class="row">${btn('undelete','Pulihkan',i)}${btn('delete','Hapus permanen','trash:'+i,'danger')}</div></div>`).join('')||'Sampah kosong.'}`
+}
+function activityPanel(){
+ return '<p>100 penyimpanan terakhir · WIB</p>'+d.activity.map(a=>`<div class="pane"><small>${stamp(a.time)}</small><h3>${e(a.areas.join(', ')||'Simpan')}</h3>Ditambah ${a.added} · Dikeluarkan ${a.removed}</div>`).join('')
+}
+let month=new Date(Date.now()+7*3600000).toISOString().slice(0,7)
+function calendarPanel(){
+ const [year,m]=month.split('-').map(Number),first=new Date(Date.UTC(year,m-1,1)),offset=(first.getUTCDay()+6)%7,days=new Date(Date.UTC(year,m,0)).getUTCDate()
+ const entries=d.works.map((w,i)=>({...w,i})).filter(w=>w.publishAt?.startsWith(month)).sort((a,b)=>a.publishAt.localeCompare(b.publishAt))
+ return `<div class="row">${btn('month','←','-1')}<strong>${first.toLocaleString('id-ID',{month:'long',year:'numeric',timeZone:'UTC'})}</strong>${btn('month','→','1')}</div>
+ <p>Jadwal WIB · tekan tanggal untuk melihat karya. Hanya karya Publik dengan kategori aktif yang tayang.</p>
+ <div class="monthGrid">${'Sen Sel Rab Kam Jum Sab Min'.split(' ').map(s=>'<small>'+s+'</small>').join('')}${'<span></span>'.repeat(offset)}${Array.from({length:days},(_,i)=>{
+ const n=entries.filter(w=>Number(w.publishAt.slice(8,10))===i+1).length
+ return n?btn('day',String(i+1)+' •',i+1,'primary'):'<span>'+(i+1)+'</span>'
+ }).join('')}</div><div id="agenda">${entries.map(w=>`<div class="row" data-date="${Number(w.publishAt.slice(8,10))}">${w.publishAt.slice(8).replace('T',' · ')} · ${states[w.status]} ${btn('edit',w.title,w.i)}</div>`).join('')||'Belum ada jadwal.'}</div>`
+}
+function statsPanel(){
+ return '<div id="visits">Memuat statistik…</div>'
+}
+function chart(days,events={}){
+ const max=Math.max(1,...days.map(x=>x.views))
+ return `<h3>Tampilan per hari · 30 hari</h3><div class="spark">${days.slice().reverse().map(r=>`<button type="button" title="${e(r.date)} · ${r.views}" data-act="point" data-v="${e(r.date)} · ${r.views} tampilan · ${r.visits} kunjungan" style="height:${Math.max(3,100*r.views/max)}%"></button>`).join('')}</div><p id="pointLabel">Tekan batang untuk melihat tanggal dan jumlah.</p><h3>Interaksi 30 hari</h3>${Object.entries(events).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<p>${e(k)} · ${v}</p>`).join('')||'<p>Belum ada interaksi.</p>'}<small>Klik kontak dihitung saat membuka opsi pengiriman. Jumlah pesan terkirim tidak dilacak.</small>`
+}
+function linksPanel(){
+ return '<p>Cek tautan HTTPS yang sudah disimpan di karya dan media sosial. Beberapa situs membatasi pemeriksaan otomatis.</p>'+btn('checkLinks','Periksa tautan')+'<div id="checks"></div>'
+}
+async function scanLinks(){
+ const box=$('#checks');box.textContent='Memeriksa…'
+ let offset=0
+ do{
+  const {rows,total}=await api({offset},'/api/links')
+  if(!offset)box.textContent=total?'':'Tidak ada tautan HTTPS.'
+  for(const r of rows)box.insertAdjacentHTML('beforeend',`<div class="pane"><b>${e(r.status)}</b><p><a href="${e(r.url)}" target="_blank" rel="noopener noreferrer">${e(r.url)}</a></p></div>`)
+  offset+=rows.length;if(!rows.length||offset>=total)break
+ }while(box.isConnected)
+}
+function folderMenu(sel,all=false){
+ return '<option value="">'+(all?'Semua folder':'Tanpa folder')+'</option>'+d.folders.map(t=>opt(t.id,t.name,sel)).join('')
+}
+function libraryFolders(){
+ return `<div class="row"><input id="folderName" placeholder="Nama folder" maxlength="70"><select aria-label="Filter folder" id="folderSelect">${folderMenu('',true)}<option value="loose">Tanpa folder</option></select>${btn('addFolder','+ Folder')}${btn('renameFolder','Ganti nama')}${btn('dropFolder','Hapus folder')}</div>`
+}
+function filterFolder(){
+ const folder=$('#folderSelect')?.value
+ for(const card of all('.lib [data-file-group]')){
+  const id=card.dataset.fileGroup
+  card.closest('.pane').hidden=!!folder&&(d.fileGroups[id]||'loose')!==folder
+ }
+}
+function enableDrag(){
+ let source,over
+ for(const handle of all('[data-handle]')){
+  handle.onpointerdown=event=>{
+   source=handle.closest('[data-sort]');handle.setPointerCapture(event.pointerId);source.classList.add('dragging');event.preventDefault()
+  }
+  handle.onpointermove=event=>{
+   if(!source)return
+   const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-sort]')
+   if(over!==target){over?.classList.remove('dropOver');over=target;over?.classList.add('dropOver')}
+   if(event.clientY<70||event.clientY>innerHeight-90)scrollBy(0,event.clientY<70?-24:24)
+  }
+  handle.onpointercancel=()=>{over?.classList.remove('dropOver');source?.classList.remove('dragging');source=over=null}
+  handle.onpointerup=()=>{
+   if(source&&over&&source!==over){
+    const arr=tab==='order'?d.homeOrder:d.works
+    arr.splice(+over.dataset.sort,0,...arr.splice(+source.dataset.sort,1));change();render()
+   }
+   handle.onpointercancel()
+  }
+ }
+}
+
+function render(){initStudio(d);
  compression?.abort();
  $('#tabs').innerHTML=Object.entries(tabs).map(([id,label])=>btn('tab',label,id,tab===id?'active':'')).join('');
  $('#heading').textContent=tabs[tab];
@@ -622,14 +734,14 @@ function render(){
  for(const button of all('#fastNav button'))button.setAttribute('aria-pressed',String(button.dataset.v===tab))
  
  $('.savebar').hidden=tab==='home';
- $('#panel').innerHTML=({home,seo,digital,compressor,history:()=>'<h3>10 versi terakhir</h3><p>Waktu pencadangan dalam WIB. Pulihkan sebagai draf, periksa, lalu simpan. File media yang dihapus permanen tidak dapat dikembalikan.</p><div id="snapshots">Memuat…</div>',timeline:historyEditor,honors:historyEditor,studio:studioOptions,order:orderEditor,works:editing<0?worklist:project,cats,hero,extras,toolkit,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
+ $('#panel').innerHTML=({home,experience,services:offerings,clients:offerings,faq:offerings,calendar:calendarPanel,trash:trashPanel,activity:activityPanel,checker:linksPanel,analytics:statsPanel,seo,digital,compressor,history:()=>'<h3>10 versi terakhir</h3><p>Waktu pencadangan dalam WIB. Pulihkan sebagai draf, periksa, lalu simpan. File media yang dihapus permanen tidak dapat dikembalikan.</p><div id="snapshots">Memuat…</div>',timeline:historyEditor,honors:historyEditor,studio:studioOptions,order:orderEditor,works:editing<0?worklist:project,cats,hero,extras,toolkit,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
  if(tab==='seo')seoPreview()
  if(tab==='history')versions()
  if(tab==='compressor')setupCompressor()
  if(tab==='home'){recoveries();visits();$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}
  if(tab==='library')loadLibrary('');
  if(tab==='works'&&editing<0)search();
- if(tab==='hero')drag()
+ if(tab==='hero')drag();if(tab==='analytics')visits();if(tab==='order'||tab==='works'&&editing<0)enableDrag()
 }
 function attach(path,f){
  if(path==='library')return;
@@ -662,7 +774,7 @@ async function uploadCloud(id,file){
 }
 async function uploadFiles(path,input,onUploaded){
  for(const f of Array.from(input.files)){
-  if(!Object.hasOwn(mime,f.type)||(path.endsWith('.audio')?!f.type.startsWith('audio/'):!path.endsWith('.media')&&path!=='library'&&!f.type.startsWith('image/'))||(path.startsWith('objects.')&&!['image/png','image/webp'].includes(f.type)))throw Error('Format file tidak sesuai.');
+  if(!Object.hasOwn(mime,f.type)||(path==='reel'||path.endsWith('.video')?!f.type.startsWith('video/'):path.endsWith('.audio')?!f.type.startsWith('audio/'):!path.endsWith('.media')&&path!=='library'&&!f.type.startsWith('image/'))||(path.startsWith('objects.')&&!['image/png','image/webp'].includes(f.type)))throw Error('Format file tidak sesuai.');
   if(!f.size||f.size>60*1024*1024)throw Error('File kosong atau lebih dari 60 MB.');
   if(f.type.startsWith('image/'))await decodeImage(f);
   const id='cl-'+uid()+'.'+mime[f.type];
@@ -691,6 +803,8 @@ $('#editor').oninput=ev=>{
 };
 $('#editor').onchange=ev=>{
  const el=ev.target,{path,rename,vis}=el.dataset;
+ if(el.id==='folderSelect'){filterFolder();return}
+ if(el.dataset.fileGroup){const id=el.dataset.fileGroup;if(el.value)d.fileGroups[id]=el.value;else delete d.fileGroups[id];change();filterFolder();return}
  if(el.id==='bulkFiles')return run(async()=>{
   const cat=group||d.categories[0]?.id
   if(!cat||d.works.length+el.files.length>400)throw Error('Periksa kategori dan batas 400 karya.')
@@ -727,8 +841,12 @@ $('#editor').onchange=ev=>{
 function removeOrMove(act,key){
  const [p,n]=key.split(':'),i=+n,a=get(p),item=a[i],isCat=p==='categories'||p.endsWith('.subs');
  if(act==='delete'){
-  if(p==='software'&&d.works.some(w=>w.apps?.includes('custom:'+item.id)))return note('Lepas logo dari karya yang memakainya terlebih dahulu.',true);
-  if(isCat&&d.works.some(w=>p==='categories'?w.category===item.id:w.category===d.categories[index].id&&w.sub===item.id))return note('Masih dipakai. Pindahkan karya ke kategori lain dahulu.',true);
+  if(p==='works'){
+   if(d.trash.length>=400)return note('Kosongkan sebagian sampah dulu.',true)
+   if(confirm('Pindahkan karya ke sampah? Tekan Simpan untuk menerapkan.')){d.trash.unshift({...a.splice(i,1)[0],deletedAt:Date.now()});change();render()}return
+  }
+  if(p==='software'&&[...d.works,...d.trash].some(w=>w.apps?.includes('custom:'+item.id)))return note('Lepas logo dari karya yang memakainya terlebih dahulu.',true);
+  if(isCat&&[...d.works,...d.trash].some(w=>p==='categories'?w.category===item.id:w.category===d.categories[index].id&&w.sub===item.id))return note('Masih dipakai. Pindahkan karya ke kategori lain dahulu.',true);
   if(!confirm('Hapus '+(item.name||item.label||item.title||'entri ini')+'? Tekan Simpan untuk menerapkan.'))return;
   a.splice(i,1);if(['categories','objects'].includes(p))index=Math.max(0,Math.min(i,a.length-1))
  }else{
@@ -739,6 +857,28 @@ function removeOrMove(act,key){
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-act]');if(!button||busy)return;
  const {act:a,v}=button.dataset,i=+v;
+ if(a==='month'){const [y,m]=month.split('-').map(Number);month=new Date(Date.UTC(y,m-1+i,1)).toISOString().slice(0,7);return render()}
+ if(a==='day'){for(const r of all('#agenda [data-date]'))r.hidden=r.dataset.date!==v;return}
+ if(a==='point')return $('#pointLabel').textContent=v
+ if(a==='checkLinks')return run(scanLinks)
+ if(a==='rates')return run(()=>rateCard(d))
+ if(['addFolder','renameFolder','dropFolder'].includes(a)){
+  const id=$('#folderSelect').value,name=$('#folderName').value.trim(),f=d.folders.find(x=>x.id===id)
+  if(a!=='addFolder'&&!f)return note('Pilih folder dulu.',true)
+  if(a!=='dropFolder'&&!name)return note('Isi nama folder.',true)
+  if(a==='addFolder')d.folders.push({id:uid(),name})
+  else if(a==='renameFolder')f.name=name
+  else{if(!confirm('Hapus folder dan pertahankan semua file?'))return;d.folders=d.folders.filter(x=>x!==f);for(const k in d.fileGroups)if(d.fileGroups[k]===id)delete d.fileGroups[k]}
+  change();return render()
+ }
+ if(a==='duplicate'||a==='undelete'){
+  if(d.works.length>=400)return note('Batas 400 karya.',true)
+  const w=a==='duplicate'?structuredClone(d.works[i]):d.trash.splice(i,1)[0]
+  if(a==='duplicate'){w.id=uid();w.title=('Salinan '+w.title).slice(0,160)}
+  d.works.unshift({...w,status:'draft',publishAt:'',deletedAt:0,featured:false});filter='draft';query='';change();render();return note('Draf ditambahkan. Tekan Simpan untuk menyimpan.')
+ }
+ if(a==='offer'){d[tab].unshift({id:uid(),title:'',info:'',price:'',live:false,photo:''});change();return render()}
+ if(a==='addProcess'){d.works[editing][v].push({id:uid(),title:'',info:'',photo:'',video:'',when:''});change();render();$('[data-act=addProcess][data-v='+v+']').closest('details').open=true;return}
  if(a==='sitePreview')return previewSite()
  if(a==='revision')return run(async()=>{
   if(dirty&&!confirm('Ganti draf saat ini?'))return
@@ -808,7 +948,7 @@ document.addEventListener('click',event=>{
  }
  if(a==='screen'){phone=!phone;return render()}
  if(a==='edit'||a==='new'){
-  if(!discard())return;
+  if((tab!=='works'||editing>=0)&&!discard())return;
   if(!d.categories.length){page('cats');return note('Buat kategori dulu.',true)}
   tab='works';editing=i;
   if(a==='new'){editing=0;d.works.unshift({id:uid(),title:'',category:d.categories[0].id,sub:'',tags:[],media:[],status:'draft',featured:false,desc:'',cover:''});change()}

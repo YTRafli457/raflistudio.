@@ -77,6 +77,8 @@ export function detail(w,d){
  </figure>`:''}
  ${w.cover&&!w.media.some(m=>['image','video','audio'].includes(m.type))?`<img src="${e(w.cover)}" alt="${e(w.title)}">`:''}
  <div class="media">${w.media.map((m,i)=>`<figure>${medium(m,i,w)}${m.label&&['image','video'].includes(m.type)?`<figcaption>${e(m.label)}</figcaption>`:''}</figure>`).join('')}</div>
+ ${w.steps?.length?`<h2>Project <em>Timeline.</em></h2><ol class="milestones">${w.steps.map((t,i)=>`<li><small>${i+1} · ${e(t.when)}</small><h3>${e(t.title)}</h3><p>${e(t.info)}</p></li>`).join('')}</ol>`:''}
+ ${w.bts?.length?`<h2>Behind <em>the Scenes.</em></h2><div class="media backstage">${w.bts.map(t=>`<figure><h3>${e(t.title)}</h3><p>${e(t.info)}</p>${t.photo?medium({type:'image',src:t.photo,label:t.title},1,w):''}${t.video?`<video controls playsinline preload="metadata" src="${e(t.video)}"></video>`:''}</figure>`).join('')}</div>`:''}
  ${Object.entries(details).map(([k,label])=>w[k]?`<div class="fact"><b>${label}</b><p>${e(w[k])}</p></div>`:'').join('')}
  </article>`
 }

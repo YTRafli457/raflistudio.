@@ -16,7 +16,7 @@ export default async function handler(req,res){
   if(req.method==='GET'){
    if(!auth(req)||!same(req))return res.status(403).json({error:'Silakan masuk.'});
    const {days}=await counts();
-   const audience={device:{},country:{},source:{}};
+   const audience={device:{},country:{},source:{},events:{}};
    for(let i=0;i<30;i++)for(const [key,group] of Object.entries(audience)){
     for(const [label,value] of Object.entries(days[day(i)]?.[key]||{}))group[label]=(group[label]||0)+value
    }
@@ -30,6 +30,8 @@ export default async function handler(req,res){
   const body=req.body;
   if(req.method!=='POST'||req.headers['sec-fetch-site']!=='same-origin'||req.headers['x-studio']!=='view'||typeof body?.start!=='boolean')return res.status(400).end();
   if(auth(req)||process.env.VERCEL_ENV==='preview'||req.headers.dnt==='1')return res.status(204).end();
+  const event=body.event
+  if(event&&!['Showreel','Voice Booth','Pesan jasa','WhatsApp','Email','CV','Kartu digital','FAQ','Kontak','Audio karya','Bagikan'].includes(event))return res.status(400).end()
   const play=body.play===true,id=body.work;
   if(id||play){
    if(typeof id!=='string'||!/^[a-z0-9_-]{1,70}$/i.test(id)||Object.hasOwn(Object.prototype,id))return res.status(400).end();
@@ -40,7 +42,8 @@ export default async function handler(req,res){
    const {days,etag}=await counts(),today=day();
    for(const d of Object.keys(days))if(d<day(29))delete days[d];
    const row=days[today]??={visits:0,views:0};
-   if(!play){
+   if(event){row.events??={};row.events[event]=(row.events[event]||0)+1}
+   else if(!play){
     row.views++;if(body.start)row.visits++;
     const ua=req.headers['user-agent']||'',cc=req.headers['x-vercel-ip-country'];
     const device=/ipad|tablet|Android(?!.*Mobile)/i.test(ua)?'Tablet':/Mobile|iPhone/i.test(ua)?'HP':ua?'Desktop':'Lainnya';
@@ -49,7 +52,7 @@ export default async function handler(req,res){
      const group=row[key]??={};group[label]=(group[label]||0)+1
     }
    }
-   if(id){
+   if(id&&!event){
     row.works??={};
     const work=row.works[id]??={views:0,plays:0};
     work[play?'plays':'views']++
