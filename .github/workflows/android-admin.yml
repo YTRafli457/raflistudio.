@@ -1,8 +1,8 @@
 name: Android Admin
 on:
+  workflow_dispatch:
   push:
     branches: [android/rafli-admin-v1]
-    paths: ['android/**', '.github/workflows/android-admin.yml']
 permissions:
   contents: read
 jobs:
