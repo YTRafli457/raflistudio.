@@ -20,6 +20,7 @@
 .awards button.photo{display:block;width:100%;margin-bottom:20px;cursor:zoom-in}
 .awards button.photo img{width:100%;aspect-ratio:1.5;object-fit:contain;border-radius:10px}
 .cvLink{display:inline-flex;align-items:center;gap:10px;color:var(--ink);border:1px solid var(--line);padding:11px 19px;border-radius:40px;margin-top:20px;font-weight:700}
+@media(max-width:740px){.studioBanner{aspect-ratio:9/16!important}}
 .cvLink:hover{background:var(--halo)}
 :root[data-theme] #mouse-light:before{background:radial-gradient(circle,var(--halo),transparent 68%)}
 :root[data-theme] .signal{filter:drop-shadow(0 0 5px var(--halo))}

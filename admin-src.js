@@ -1,3 +1,4 @@
+import {editImage,decodeImage} from './public/image-editor.js';
 import {playClick,stopClick} from './public/click.js';
 import {catalog,mark} from './public/tool-icons.js';
 import {reconcile,chooseLocal} from './lib/reconcile.js';
@@ -59,9 +60,51 @@ const select=(path,name,opts)=>`<label>${name}<select data-path="${path}">${Obje
 const groupById=a=>Object.fromEntries(a.map(t=>[t.id,t.name]));
 const move=(path,i)=>`<div class="row">${i?btn('up','↑ Naik',path+':'+i):''}${i<get(path).length-1?btn('down','↓ Turun',path+':'+i):''}${btn('delete','Hapus',path+':'+i,'danger')}</div>`;
 const safe=src=>{try{return new URL(src).protocol==='https:'}catch{return false}};
+function imageButton(path,src){
+ if(!src||!(/\.(png|webp|jpg|gif)$/i.test(src)))return ''
+ const edit=d.edits?.find(t=>t.src===src)
+ return btn('imageEdit','Sunting gambar',path)+(edit&&!path.startsWith('library:')?btn('imageRestore','Pulihkan asli',path):'')
+}
+function useCase(path){
+ if(path==='portrait'||path.startsWith('testimonials.'))return 'profile'
+ if(path.startsWith('objects.'))return 'floating'
+ if(['favicon','brandImage'].includes(path)||/^(software|links)\./.test(path))return 'logo'
+ if(['banner','og'].includes(path))return path
+ if(path.endsWith('.thumbnail'))return 'card'
+ if(path.endsWith('.cover')){
+  const work=get(path.slice(0,-6))
+  return work.media.some(m=>m.type==='video')?'video':work.media.some(m=>m.type==='audio')||work.category==='voice'?'audio':'card'
+ }
+ return 'gallery'
+}
+async function openImage(path,src){
+ const lib=path.startsWith('library:'),kind=useCase(path),edit=d.edits?.find(t=>t.src===src),source=edit?.original||src
+ await editImage({src:source,kind,lib,recipe:edit?.state,
+  restore(){
+   if(lib){
+    const i=files.findIndex(f=>f.src===source)
+    const tile=$('.lib')?.children[i]
+    if(tile){tile.scrollIntoView({block:'center'});tile.style.outline='2px solid var(--ink)';note('Gambar asli ditandai di pustaka.')}
+    else{const a=document.createElement('a');a.href=source;a.download='original.'+source.split('.').pop();a.click()}
+    return
+   }
+   bind(path,source);change();render();note('Gambar asli dipilih. Simpan perubahan.')
+  },
+  async commit(file,state){
+   if(d.edits?.length>=1800)throw Error('Batas versi gambar tercapai.')
+   const id='cl-'+uid()+'.'+mime[file.type]
+   await uploadCloud(id,file)
+   const result=prefix+id
+   ;(d.edits??=[]).push({id:id.split('.')[0],original:source,src:result,state:{...state}})
+   if(!lib)bind(path,result)
+   change();render();note('Versi baru diunggah. Tekan Simpan perubahan untuk menyimpan pengaturan dan pilihan gambar.')
+  }
+ })
+}
+
 function fileBox(path,name,accept='image'){
  const src=get(path);
- return `<div class="asset">${src?`<img alt="${e(name)}" src="${e(src)}">`:''}<div><b>${e(name)}</b><div class="row"><label class="upload">Unggah<input type="file" data-upload="${path}" accept="${accept==='prop'?'image/png,image/webp':'image/*'}"></label>${btn('pick','Pustaka',path)}${src&&accept!=='prop'?btn('clear','Lepas',path):''}</div></div></div>`
+ return `<div class="asset">${src?`<img alt="${e(name)}" src="${e(src)}">`:''}<div><b>${e(name)}</b><div class="row"><label class="upload">Unggah<input type="file" data-upload="${path}" accept="${accept==='prop'?'image/png,image/webp':'image/*'}"></label>${btn('pick','Pustaka',path)}${imageButton(path,src)}${src&&accept!=='prop'?btn('clear','Lepas',path):''}</div></div></div>`
 }
 const fmt=n=>n===null?'—':n>0&&n<0.01?'<0,01':n.toLocaleString('id-ID',{maximumFractionDigits:2});
 function bytes(n){
@@ -156,10 +199,10 @@ function project(){
  <label>Tag, pisahkan dengan koma<input id="tags" value="${e(w.tags.join(', '))}"></label>
  <div class="row tags">${d.tags.map((t,i)=>btn('tag',t,i,w.tags.includes(t)?'active':'')).join('')}</div>
  ${pickApps(w)}
- ${fileBox(p+'.cover','Sampul karya')}
+ ${fileBox(p+'.thumbnail','Thumbnail kartu (opsional)')}${fileBox(p+'.cover','Sampul karya / audio / video')}
  <div class="pane"><h3>Isi proyek</h3><p>Pilih beberapa media sekaligus. Maksimal 60 MB per file. JPG, PNG, GIF, WebP, MP3, M4A, WAV, OGG, MP4 atau WebM.</p>
  <div class="row"><label class="upload">Unggah media<input type="file" multiple data-upload="${p}.media" accept="image/*,audio/*,video/*"></label>${btn('pick','Pustaka',p+'.media')}${btn('link','+ Tautan atau YouTube')}</div>
- ${w.media.map((m,i)=>`<div class="medium">${sample(m)}${m.type==='link'?text(p+'.media.'+i+'.src','URL HTTPS','url',true):''}${text(p+'.media.'+i+'.label','Keterangan / teks alternatif')}${move(p+'.media',i)}</div>`).join('')}</div>
+ ${w.media.map((m,i)=>`<div class="medium">${sample(m)}${m.type==='image'?imageButton(p+'.media.'+i+'.src',m.src):''}${m.type==='link' ?text(p+'.media.'+i+'.src','URL HTTPS','url',true):''}${text(p+'.media.'+i+'.label','Keterangan / teks alternatif')}${move(p+'.media',i)}</div>`).join('')}</div>
  <details class="pane"><summary>Detail tambahan</summary>${Object.entries(details).map(([k,v],i)=>text(p+'.'+k,v,i<4?'text':'textarea')).join('')}</details>${btn('preview','Lihat sebelum menyimpan')}`
 }
 function cats(){
@@ -182,7 +225,7 @@ function socials(){
  const p='links.'+i;
  return `<div class="pane">${text(p+'.title','Nama platform','text',true)}${text(p+'.url','URL profil','url',true)}
  <div class="cols">${select(p+'.icon','Ikon',{'other':'Tautan',...Object.fromEntries(Object.keys(logos).map(k=>[k,k]))})}${text(p+'.user','Username')}${text(p+'.count','Pengikut / pelanggan','number',false,'min="0" step="1"')}${check(p+'.hidden','Sembunyikan akun')}</div>
- <div id="network${i}">${card(a)}</div>${move('links',i)}</div>`}).join('')}`
+ ${fileBox(p+'.customIcon','Ikon sosial kustom')}<div id="network${i}">${card(a)}</div>${move('links',i)}</div>`}).join('')}`
 }
 function card(a){return social({...a,url:safe(a.url)?a.url:'#'})}
 function toolkit(){
@@ -353,7 +396,7 @@ function prefs(){
  return `${fxPanel()}<div class="pane"><strong>Efek kursor</strong>${check('cursorGlow','Aktifkan cahaya dan lingkaran kursor')}<p>Berlaku untuk semua pengunjung yang memakai mouse. Efek 3D kartu tetap aktif.</p></div>
  <div class="pane">${select('availability','Status proyek',availability)}<p>Tampil di beranda dan bagian kontak. Pesan tetap bisa masuk saat kamu sedang sibuk.</p></div>
  <div class="pane">${Object.entries(settings).map(([k,v])=>text(k,v,['bio','description'].includes(k)?'textarea':k==='email'?'email':'text',['header','brand','title'].includes(k))).join('')}</div>
- ${fileBox('portrait','Foto profil')}${fileBox('favicon','Favicon')}${fileBox('og','Gambar saat tautan dibagikan')}
+ ${fileBox('portrait','Foto profil')}${fileBox('brandImage','Logo situs')}${fileBox('banner','Banner beranda')}${fileBox('favicon','Favicon')}${fileBox('og','Gambar saat tautan dibagikan')}
  <h3>Bagian yang ditampilkan</h3>${Object.keys(sections).map(visibility).join('')}<p>Pilih Karya untuk menandai pilihan di beranda.</p>`
 }
 const labels={x:'Horizontal (%)',y:'Vertikal (%)',size:'Ukuran (%)',angle:'Rotasi (°)',z:'Lapisan',speed:'Durasi (detik)',float:'Gerakan (px)',depth:'Paralaks',opacity:'Opasitas (%)'};
@@ -404,14 +447,14 @@ async function loadLibrary(path){
   files=entries.filter(f=>path.endsWith('.audio')?f.type==='audio':!path||path.endsWith('.media')||f.type==='image'&&(!path.startsWith('objects.')||/\.(webp|png|jpg)$/.test(f.id)));
   area.innerHTML=`${path?btn('close','Tutup'):'<label class="upload">Unggah file<input type="file" multiple data-upload="library" accept="image/*,audio/*,video/*"></label>'}
   ${warning?`<p role="alert">${e(warning)}</p>`:''}<p>${files.length} file · ${(files.reduce((s,f)=>s+f.size,0)/1048576).toFixed(2)} MB. File yang dipakai, termasuk di draf, tidak dapat dihapus.</p>
-  <div class="lib">${files.map((f,i)=>`<div class="pane">${sample(f)}<small>${e(f.id.slice(0,8))} · ${e(f.id.split('.').pop().toUpperCase())} · ${Math.ceil(f.size/1024).toLocaleString('id-ID')} KB</small>
+  <div class="lib">${files.map((f,i)=>`<div class="pane">${sample(f)}${!path&&f.type==='image'?imageButton('library:'+i,f.src):''}<small>${e(f.id.slice(0,8))} · ${e(f.id.split('.').pop().toUpperCase())} · ${Math.ceil(f.size/1024).toLocaleString('id-ID')} KB</small>
   ${path?btn('reuse','Pilih file',i):f.used?'Sedang dipakai':btn('remove','Hapus permanen',i,'danger')}</div>`).join('')}</div>`
  }catch(err){area.textContent=err.message;if(path)area.insertAdjacentHTML('beforeend',btn('close','Tutup'))}
 }
 function render(){
  $('#tabs').innerHTML=Object.entries(tabs).map(([id,label])=>btn('tab',label,id,tab===id?'active':'')).join('');
  $('#heading').textContent=tabs[tab];
- $('.savebar').hidden=tab==='home'||tab==='library';
+ $('.savebar').hidden=tab==='home';
  $('#panel').innerHTML=({home,timeline:historyEditor,honors:historyEditor,studio:studioOptions,order:orderEditor,works:editing<0?worklist:project,cats,hero,extras,toolkit,reviews,social:socials,about,settings:prefs,library:()=>''})[tab]();
  if(tab==='home'){visits();$('#refreshUsage').onclick=()=>loadUsage(true);loadUsage()}
  if(tab==='library')loadLibrary('');
@@ -451,12 +494,13 @@ async function uploadFiles(path,input){
  for(const f of Array.from(input.files)){
   if(!Object.hasOwn(mime,f.type)||(path.endsWith('.audio')?!f.type.startsWith('audio/'):!path.endsWith('.media')&&path!=='library'&&!f.type.startsWith('image/'))||(path.startsWith('objects.')&&!['image/png','image/webp'].includes(f.type)))throw Error('Format file tidak sesuai.');
   if(!f.size||f.size>60*1024*1024)throw Error('File kosong atau lebih dari 60 MB.');
+  if(f.type.startsWith('image/'))await decodeImage(f);
   const id='cl-'+uid()+'.'+mime[f.type];
   note('Mengunggah '+f.name+'…');
   await uploadCloud(id,f);
   attach(path,{src:prefix+id,type:f.type.split('/')[0]})
  }
- note('Unggahan selesai.'+(path==='library'?'':' Simpan perubahan untuk menerapkan.'))
+ note('Unggahan selesai. Gunakan file asli atau pilih Sunting gambar.'+(path==='library'?'':' Simpan perubahan untuk menerapkan.'))
 }
 const tagsFromInput=s=>[...new Set(s.split(',').map(t=>t.trim()).filter(Boolean))];
 $('#editor').oninput=ev=>{
@@ -513,6 +557,15 @@ function removeOrMove(act,key){
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-act]');if(!button||busy)return;
  const {act:a,v}=button.dataset,i=+v;
+ if(a==='imageEdit'||a==='imageRestore'){
+  const lib=v.startsWith('library:'),src=lib?files[Number(v.split(':')[1])].src:get(v)
+  if(a==='imageRestore'){
+   const source=d.edits.find(t=>t.src===src)?.original
+   if(source){bind(v,source);change();render();note('Gambar asli dipilih. Simpan perubahan.')}
+   return
+  }
+  return run(()=>openImage(v,src))
+ }
  if(a==='workApp'){
   const w=d.works[editing],keys=w.apps??=[],pos=keys.indexOf(v);
   if(pos===-1)keys.push(v);else keys.splice(pos,1);
@@ -555,6 +608,7 @@ document.addEventListener('click',event=>{
  if(a==='pick')return loadLibrary(v);
  if(a==='close'){button.closest('dialog').close();return}
  if(a==='remove'){
+  if(d.edits?.some(t=>t.original===files[i]?.src||t.src===files[i]?.src&&!original.edits?.some(o=>o.src===t.src)))return note('Gambar asli masih diperlukan untuk memulihkan versi.',true);
   if(!confirm('Hapus permanen file yang tidak dipakai ini dari penyimpanan?'))return;
   return run(async()=>{await api({id:files[i].id,version:d.version},'/api/library');note('File dihapus.');await loadLibrary('')})
  }

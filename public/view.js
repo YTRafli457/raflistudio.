@@ -9,7 +9,7 @@ export function social(l){
  const path=Object.hasOwn(logos,l.icon)?logos[l.icon]:'';
  const followers=l.count!==''&&l.count!=null?`<small>${Number(l.count).toLocaleString('id-ID')} ${l.icon==='youtube'?'subscriber':'pengikut'}</small>`:'';
  const name=l.user&&l.icon!=='youtube'&&!l.user.startsWith('@')&&['tiktok','instagram','x','threads'].includes(l.icon)?'@'+l.user:l.user;
- return `<a class="social" href="${e(l.url)}" ${external}><i>${path?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`:'↗'}</i><span><b>${e(l.title)}</b>${name?`<small>${e(name)}</small>`:''}</span>${followers}<span aria-hidden="true">↗</span></a>`
+ return `<a class="social" href="${e(l.url)}" ${external}><i>${l.customIcon?`<img width="28" height="28" style="object-fit:contain" alt="" src="${e(l.customIcon)}">`:path?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`:'↗'}</i><span><b>${e(l.title)}</b>${name?`<small>${e(name)}</small>`:''}</span>${followers}<span aria-hidden="true">↗</span></a>`
 }
 function thumbnail(src,sizes){
  if(src==='/camera.webp'||src==='/mic.webp'){
@@ -41,7 +41,7 @@ function appRow(w,d,mini=false){
  return `<section class="made"><h2>Dibuat dengan</h2><ul>${apps.map(t=>`<li>${appLogo(t)}<span>${e(t.name)}</span></li>`).join('')}</ul></section>`
 }
 export function tile(w,d){
- const src=cover(w);
+ const src=w.thumbnail||cover(w);
  return `<a class="tile" data-cat="${w.category}" data-sub="${w.sub}" data-tags="${e(JSON.stringify(w.tags))}" data-year="${e(w.year)}" data-words="${e([w.title,w.desc,...w.tags].join(' '))}" href="/works/${w.id}">
  <div class="pic">${src?`<img ${thumbnail(src,'(max-width:740px) 89vw, 40vw')} alt="${e(w.title)}" loading="lazy" >`:`<strong>${glyph(d.categories.find(c=>c.id===w.category)?.icon)}</strong>`}</div>
  <div class="headline"><div><span class="kind">${category(w,d)}</span><strong data-en="${e(w.titleEn)}">${e(w.title)}</strong>${appRow(w,d,true)}</div><span class="go">→</span></div></a>`

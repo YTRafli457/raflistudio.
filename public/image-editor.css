@@ -1,0 +1,41 @@
+#imageEditor{width:min(1100px,96vw);max-width:none;height:min(900px,94dvh);max-height:none;margin:auto;padding:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:22px;overflow:hidden;overscroll-behavior:contain}
+#imageEditor::backdrop{background:#040704de}
+#imageEditor[open]{display:grid;grid-template-rows:auto 1fr auto}
+#imageEditor *{box-sizing:border-box;min-width:0}
+#imageEditor :is(button,input,select){font:inherit;color:inherit;min-height:42px;border-radius:10px;padding:7px 10px;background:var(--surface);border:1px solid var(--line);max-width:100%;margin:0}
+#imageEditor button{cursor:pointer}
+#imageEditor button:disabled{opacity:.45;cursor:default}
+#imageEditor button:hover,#imageEditor button[aria-pressed=true]{border-color:var(--ink)}
+#imageEditor .edSave{color:#101509;background:var(--lime);font-weight:bold}
+#imageEditor .edBar{display:flex;gap:8px;align-items:center;padding:12px 16px;font-size:14px;flex-wrap:wrap;border-block:1px solid var(--line)}
+#imageEditor .edBar strong,#imageEditor [role=status]{flex:1;overflow-wrap:anywhere}
+.edMain{display:grid;grid-template-columns:1.65fr 1fr;overflow:hidden}
+.edPanel{overflow:auto;padding:16px;overscroll-behavior:contain;font-size:14px}
+#imageEditor .edPanel label{display:block;margin:0 0 12px;line-height:1.5;color:var(--muted)}
+#imageEditor .edPanel :is(input,select):not([type=checkbox]){display:block;width:100%;accent-color:var(--ink)}
+#imageEditor input[type=checkbox]{vertical-align:middle;accent-color:var(--ink)}
+#imageEditor input[type=range]{padding:0}
+#imageEditor output{float:right;color:var(--ink)}
+.edPair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.edStage{display:grid;grid-template-rows:1fr auto;overflow:hidden;background:var(--surface)}
+.edCenter{display:grid;place-items:center;padding:15px;overflow:hidden;container-type:size}
+.edFrame{position:relative;width:min(100cqw,100cqh * var(--ratio));aspect-ratio:var(--ratio);isolation:isolate;touch-action:none;background:repeating-conic-gradient(#555 0 25%,#424242 0 50%) 0/20px 20px;cursor:grab;outline:1px solid #fff6}
+.edFrame canvas{width:100%;height:100%;display:block}
+.edFrame[data-grid]:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,#fff7 1px,transparent 1px) 0 0/33.333% 100%,linear-gradient(#fff7 1px,transparent 1px) 0 0/100% 33.333%}
+.edFrame i{position:absolute;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;width:17px;height:17px;box-shadow:0 0 0 1px #111;pointer-events:none}
+.edFrame b{position:absolute;right:-10px;bottom:-10px;width:34px;height:34px;background:#171b17;color:white;cursor:nwse-resize;text-align:center;line-height:34px;border-radius:9px}
+.edFrame[data-round]{border-radius:50%;overflow:hidden}
+.edPanel p,.edStage small{font-size:13px;color:var(--muted);line-height:1.55}
+#imageEditor [hidden]{display:none!important}
+.edPanel h3{font-size:17px;margin:18px 0 10px}
+@media(max-width:740px){
+ #imageEditor{width:100vw;height:100dvh;border:0;border-radius:0}
+ .edMain{grid-template-columns:1fr;grid-template-rows:44% 56%}
+ #imageEditor .edBar{padding:6px 9px;gap:5px;font-size:12px}
+ #imageEditor .edBar :is(button,select){padding:7px;min-height:40px}
+ #imageEditor .edBar select{flex:1;width:90px}
+ #imageEditor .edBar small{display:none}
+ .edPanel{padding:12px 14px 40px}
+ #imageEditor .edPanel :is(input,select){font-size:16px}
+}
+@media(max-height:510px){.edMain{grid-template-columns:1fr 1fr;grid-template-rows:100%}}
