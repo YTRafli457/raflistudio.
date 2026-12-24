@@ -1,0 +1,21 @@
+name: Android Admin
+on:
+  push:
+    branches: [android/rafli-admin-v1]
+    paths: ['android/**', '.github/workflows/android-admin.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rafli-Admin
+          path: android/Rafli-Admin.apk
+          retention-days: 7
