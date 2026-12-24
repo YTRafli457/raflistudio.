@@ -57,6 +57,8 @@
     }
   ],
   "rewrites": [
+    {"source":"/sela","destination":"/api/page?route=sela"},
+    {"source":"/sela/releases","destination":"/api/page?route=sela/releases"},
     {"source":"/card","destination":"/api/page?route=card"},
     {"source":"/contact.vcf","destination":"/api/page?route=contact.vcf"},
     {

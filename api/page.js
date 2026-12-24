@@ -1,3 +1,4 @@
+import {selaPage,releaseInfo} from '../lib/sela.js';
 import {mark} from '../public/tool-icons.js';
 import {logos} from '../public/logos.js';
 import {read,visible,auth,same,clean} from '../lib/core.js';
@@ -216,8 +217,13 @@ export default async function handler(req,res){
   return res.end(`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(d.brand)} · Maintenance</title><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script>${theme(d)}</head>
   <body style="display:grid;place-items:center;min-height:100svh;background:radial-gradient(ellipse at center,var(--halo),transparent 70%),var(--bg)"><main class="wrap" style="text-align:center;max-width:760px;overflow-wrap:anywhere"><img src="/icon.svg" width="62" alt=""><p>${e(d.brand)}</p><h1 style="font-size:clamp(40px,7vw,84px)">Segera <em>kembali.</em></h1><p>${e(d.notice||'Portofolio sedang diperbarui. Silakan mampir lagi nanti.')}</p></main></body></html>`)
  }
+ if(page==='sela'||page==='sela/releases'){
+  if(d.selaLive===false){res.statusCode=404;res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(missingPage)}
+  if(page==='sela/releases')return releaseInfo(req,res,d)
+  res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(selaPage(d,e))
+ }
  if(page==='sitemap.xml'){
-  res.setHeader('Content-Type','application/xml; charset=utf-8');return res.end('﻿<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/works','/about',...d.works.map(w=>'/works/'+w.id)].map(p=>'<url><loc>'+base+p+'</loc></url>').join('')+'</urlset>')
+  res.setHeader('Content-Type','application/xml; charset=utf-8');return res.end('﻿<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/works','/about',...(d.selaLive===false?[]:['/sela']),...d.works.map(w=>'/works/'+w.id)].map(p=>'<url><loc>'+base+p+'</loc></url>').join('')+'</urlset>')
  }
  const project=d.works.find(w=>page==='works/'+w.id);
  const here=page==='home'?'/':page==='about'?'/about':page==='card'?'/card':'/works';
@@ -237,7 +243,7 @@ export default async function handler(req,res){
  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>
  <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><link rel="stylesheet" href="/portfolio.css"><link rel="stylesheet" href="/experience.css">${d.features?.transitions?'<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root){animation:fadeOut .18s ease both}::view-transition-new(root){animation:fadeIn .28s ease both}main{animation:fadeIn .28s ease both}}</style>':''}${theme(d)}<script type="module" src="/site.js"></script></head>
  <body id="atas" data-playlist="${d.features?.playlist?'yes':'no'}" data-logo="${d.features?.watermark?e(d.brandImage||'/icon.svg'):''}" data-cursor="${d.cursorGlow===false?'off':'on'}">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img style="object-fit:contain" src="${e(d.brandImage||'/icon.svg')}" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
- <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
+ <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${d.selaLive!==false?nav('/sela','SELA',here):''}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
  <div class="tools"><button class="language" type="button" aria-label="Switch to English">EN</button>${d.fx.enabled?`<button class="circle" id="sound-fx" data-volume="${d.fx.volume}" data-audio="${e(d.fx.audio)}"  aria-label="Aktifkan efek suara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button>`:''}<button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
  <main id="main">${page==='card'?card(d):project?single(d,project):page==='about'?about(d)+toolsList(d):page==='works'?works(d):home(d)}</main>${end(d,page==='home')}</body></html>`;
 
@@ -245,3 +251,4 @@ export default async function handler(req,res){
  res.end(req.method==='POST'?rendered.replace('id="atas"','id="atas" data-preview="true"'):rendered)
  }catch(err){console.error('page',err.name);res.status(503).end('Halaman belum dapat dimuat. Silakan coba lagi.')}
 }
+
