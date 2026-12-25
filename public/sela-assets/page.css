@@ -195,3 +195,9 @@ footer{flex-wrap:wrap;padding:20px 0}
 .proof img{display:block;border-radius:9px;width:100%;height:auto}
 .proof p{font-size:14px}
 .admin{white-space:pre-line}
+/* Only Pulse needs a ring. Other modes use the entire grid for the line. */
+#scene:not([data-style=pulse]) .rings{display:none}
+#modes,.caption{position:relative}
+#words span{margin-inline:.11em}
+#scene[data-style=brat] #words span{margin-inline:.14em}
+#scene[data-style=pulse] #words{position:absolute;top:59%;transform:none}
