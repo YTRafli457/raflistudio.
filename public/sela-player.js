@@ -1,27 +1,147 @@
-
-const by=id=>document.getElementById(id)
-let index=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
-const texts=['Sejenak di sini','Kota mulai menyala','Langit berganti warna','Satu detik lagi']
-function show(){by('stage').style.background=['#124232','#2c2165','#733452','#15466d'][index];by('words').replaceChildren()
-texts[index].split(' ').forEach((w,j)=>{let e=document.createElement('span');e.textContent=w;e.style.animationDelay=j*.32+'s';by('words').append(e,' ')})}
-function switchMode(name){by('stage').className=name;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===name));show()}
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>switchMode(b.dataset.mode))
-switchMode('kinetic')
-function toggle(){by('toggle').textContent=paused?'Putar':'Jeda';by('words').getAnimations({subtree:true}).forEach(a=>paused?a.pause():a.play())}
-by('toggle').onclick=()=>{paused=!paused;toggle()};toggle()
-setInterval(()=>{if(!document.hidden&&!paused){index=(index+1)%texts.length;show()}},3900)
-async function refresh(){
- const a=by('download'),n=by('count')
- try{
- const response=await fetch('/sela/releases',{signal:AbortSignal.timeout(10000)})
- if(!response.ok)throw Error()
- const data=await response.json()
- by('source').hidden=!data.public
- if(by('unduh').dataset.enabled==='false')return
- if(!data.exe){a.textContent='Segera hadir untuk Windows';a.removeAttribute('href');a.setAttribute('aria-disabled','true');by('msi').hidden=true;n.textContent='Jumlah unduhan tersedia setelah rilis publik.';return}
- a.href=data.exe;a.removeAttribute('aria-disabled');a.textContent='↓ '+by('unduh').dataset.label+' · '+data.tag
- n.textContent='Telah diunduh '+new Intl.NumberFormat('id-ID').format(data.count)+' kali'
- by('msi').hidden=!data.msi;if(data.msi)by('msi').href=data.msi
- }catch{if(!a.hasAttribute('href'))a.textContent='Rilis belum tersedia';n.textContent='Statistik belum bisa dimuat.'}
-}
-if(location.protocol==='file:'){by('download').textContent='Pratinjau · Windows x64';by('count').textContent='Jumlah unduhan tersedia setelah rilis publik.'}else{refresh();setInterval(()=>{if(!document.hidden)refresh()},60000)}
+(() => {
+ 'use strict'
+ const by=id=>document.getElementById(id)
+ const all=selector=>Array.from(document.querySelectorAll(selector))
+ const snap=window.SELA_SNAPSHOT
+ const form=by('unduh').dataset
+ const allowed=form.enabled!=='false'
+ const languageKey='rafli.sela.lang'
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)')
+ let lang='en',data=null,failure=false,loading=false,split=true
+ try{if(localStorage.getItem(languageKey)==='id')lang='id'}catch{}
+ const t=(en,id)=>lang==='id'?id:en
+ const date=str=>str&&!Number.isNaN(Date.parse(str))?new Intl.DateTimeFormat(lang==='id'?'id-ID':'en-GB',{dateStyle:'medium'}).format(new Date(str)):''
+ const safe=url=>typeof url==='string'&&/^https:\/\/github\.com\/YTRafli457\/sela-desktop\/releases\/download\/[\w.-]+\/[\w.%+-]+\.(?:exe|msi)$/i.test(url)
+ function releases(){
+  const enabled=allowed&&safe(data?.exe)
+  const label=enabled?(form.label||t('Download for Windows','Unduh untuk Windows'))+' ↓':
+   !allowed?t('Downloads paused','Unduhan dijeda'):failure?t('Release unavailable','Rilis tidak terjangkau'):
+   !data?t('Checking releases…','Memeriksa rilis…'):t('No installer yet','Installer belum tersedia')
+  for(const el of all('.download')){
+   if(enabled)el.href=data.exe
+   else el.removeAttribute('href')
+   el.setAttribute('aria-disabled',String(!enabled))
+   el.textContent=label
+  }
+  const msi=by('msi')
+  msi.hidden=!(enabled&&safe(data?.msi))
+  if(!msi.hidden)msi.href=data.msi
+  else msi.removeAttribute('href')
+  by('releases').hidden=!allowed
+  by('version').textContent=enabled?[data.tag,'Windows x64',date(data.date),data.size?(data.size/1048576).toFixed(1)+' MiB':''].filter(Boolean).join('   ·   '):label
+  for(const counter of all('.counter')){
+   if(counter.hidden)continue
+   const number=data?.count
+   counter.textContent=Number.isSafeInteger(number)&&number>=0?
+    (snap?t('Snapshot','Cuplikan')+' · '+date(snap.asOf)+' · ':'')+
+    t(new Intl.NumberFormat('en').format(number)+' installer downloads','Telah diunduh '+new Intl.NumberFormat('id-ID').format(number)+' kali')+(failure?' · '+t('last known','data terakhir'):''):
+    failure?t('Count temporarily unavailable','Jumlah unduhan belum tersedia'):''
+  }
+  const history=by('history')
+  history.replaceChildren()
+  for(const version of data?.history||[]){
+   const text=document.createElement('p'),name=document.createElement('b')
+   name.textContent=[version.tag,date(version.date)].filter(Boolean).join(' · ')
+   text.textContent=version.notes||t('No notes on this release.','Belum ada catatan untuk rilis ini.')
+   history.append(name,text)
+  }
+  if(failure&&!data)history.textContent=t('Could not reach GitHub.','GitHub belum dapat dijangkau.')
+ }
+ async function fetchReleases(){
+  if(snap){data=snap;releases();return}
+  if(loading||document.hidden)return
+  loading=true
+  try{
+   const response=await fetch('/sela/releases',{signal:AbortSignal.timeout(12000)})
+   if(!response.ok)throw Error()
+   const next=await response.json()
+   if(!next||next.error||typeof next.public!=='boolean')throw Error()
+   data=next;failure=false
+  }catch{failure=true}
+  finally{releases();loading=false}
+ }
+ const lines=[
+  ['City lights in bloom','Kota berbunga cahaya'],
+  ['Under violet skies','Di bawah langit ungu'],
+  ['Every step leaves color','Langkah kita berwarna'],
+  ['Echo through the night','Gema melukis malam'],
+  ['One more sunrise','Satu lagi mentari']
+ ]
+ const scene=by('scene'),words=by('words'),toggle=by('toggle'),modes=all('[data-mode]')
+ const choices=['kinetic','dream','karaoke','brat','dj']
+ let selected='kinetic',style=selected,i=0,step=0,paused=reduced.matches,visible=true
+ function draw(){
+  if(selected==='random'){
+   const next=choices.filter(s=>s!==style)
+   style=next[Math.floor(Math.random()*next.length)]
+  }else style=selected
+  scene.dataset.style=style
+  by('styleName').textContent=(selected==='random'?'Mix · ':'')+modes.find(b=>b.dataset.mode===style).textContent
+  const line=style==='pulse'?t('Music will be back shortly.','Musik segera kembali.'):t(...lines[i])
+  words.replaceChildren()
+  line.split(' ').forEach((word,n)=>{
+   const s=document.createElement('span')
+   s.textContent=word
+   s.style.setProperty('--i',n)
+   words.append(s)
+  })
+  by('lineNo').textContent=style==='pulse'?t('Break','Jeda'):('0'+(i+1)+' / 05')
+  by('lineNo').previousElementSibling.hidden=style==='pulse'
+  for(const b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode===selected))
+  tick()
+ }
+ function tick(){
+  Array.from(words.children).forEach((s,n)=>s.classList.toggle('lit',style==='karaoke'?n<=Math.floor(step*words.childElementCount/10):n===words.childElementCount-1))
+  document.querySelector('.rail i').style.width=((i+step/10)/lines.length*100)+'%'
+ }
+ function play(){
+  scene.classList.toggle('stopped',paused)
+  toggle.textContent=paused?'▶':'Ⅱ'
+  toggle.setAttribute('aria-label',paused?t('Play demo','Putar demo'):t('Pause demo','Jeda demo'))
+ }
+ for(const b of modes)b.onclick=()=>{selected=b.dataset.mode;step=0;draw()}
+ toggle.onclick=()=>{paused=!paused;play()}
+ reduced.addEventListener?.('change',e=>{if(e.matches){paused=true;play()}})
+ setInterval(()=>{
+  if(paused||!visible||document.hidden||style==='pulse')return
+  if(++step===10){step=0;i=(i+1)%lines.length;draw()}else tick()
+ },340)
+ function display(){
+  by('split').setAttribute('aria-pressed',String(split))
+  by('normal').setAttribute('aria-pressed',String(!split))
+  document.querySelector('.screens').classList.toggle('normal',!split)
+  const three=t('Your own rhythm.','Irama milik kita.')
+  all('.screens b').forEach((el,j)=>el.textContent=split?three.split(' ')[j]:three)
+  by('layoutInfo').textContent=split?t('Split shares one line across displays, in order.','Split membagi satu baris lirik ke beberapa layar secara berurutan.'):t('Normal repeats the entire line on every screen.','Normal menampilkan baris yang sama di setiap layar.')
+ }
+ by('split').onclick=()=>{split=true;display()}
+ by('normal').onclick=()=>{split=false;display()}
+ function translate(){
+  document.documentElement.lang=lang
+  by('lang').textContent=t('ID','EN')
+  by('lang').title=t('Bahasa Indonesia','English')
+  document.title=t('SELA — Immersive Music & Lyrics Visualizer · Rafli Studio','SELA — Visualisasi musik dan lirik · Rafli Studio')
+  releases();display();draw();play()
+ }
+ by('lang').onclick=()=>{
+  lang=t('id','en')
+  try{localStorage.setItem(languageKey,lang)}catch{}
+  translate()
+ }
+ translate()
+ fetchReleases()
+ if(!snap){
+  setInterval(fetchReleases,60000)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)fetchReleases()})
+ }
+ if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(items=>{
+   for(const entry of items){
+    if(entry.target===scene)visible=entry.isIntersecting
+    else if(entry.isIntersecting){entry.target.classList.add('revealed');observer.unobserve(entry.target)}
+   }
+  })
+  observer.observe(scene)
+  if(!reduced.matches)for(const card of all('section'))observer.observe(card)
+ }
+})()

@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import vm from 'node:vm'
+import {selaPage,releaseInfo} from '../lib/sela.js'
+const escape=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const html=selaPage({},escape)
+const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])
+assert.equal(new Set(ids).size,ids.length)
+for(const [,id] of html.matchAll(/href="#([^"]+)"/g))assert(ids.includes(id),id)
+for(const [,file] of html.matchAll(/(?:href|src)="(\/[^"]+)"/g))assert(fs.existsSync('public'+file),file)
+assert.equal(html.split('href="https://trakteer.id/rafli_firdaus11"').length-1,2)
+assert(html.includes('Dukung via Trakteer'))
+assert(html.includes('Support on Trakteer'))
+assert.equal((html.match(/src="\/sela-assets\/display-/g)||[]).length,3)
+assert.equal((html.match(/<details>/g)||[]).length,10)
+const custom=selaPage({selaDownloads:false,selaStats:false,selaLabel:'" <script> ',selaTitle:'<h1>',selaNote:'<img>'},escape)
+assert(!custom.includes('<script>')&&!custom.includes('<h1><h1>')&&!custom.includes('<img>'))
+assert(custom.includes('data-enabled="false"'))
+assert.equal((custom.match(/class="counter"[^>]+hidden/g)||[]).length,2)
+const base='https://github.com/YTRafli457/sela-desktop/releases/download/'
+function release(tag,date,ext,n,overrides={}){
+ const name='SELA.'+ext
+ return {published_at:date,tag_name:tag,body:'<test>',assets:[{state:'uploaded',name,size:2100000,download_count:n,browser_download_url:base+tag+'/'+name}],...overrides}
+}
+async function query(rows,settings={},method='GET',error=false){
+ let value,status=200,page=0
+ const res={json(data){value=JSON.parse(JSON.stringify(data))},status(code){status=code;return this},end(){},setHeader(){}}
+ global.fetch=async url=>{
+  assert(url.endsWith('&page='+(++page)))
+  return {ok:!error,status:error?503:200,json:async()=>rows.slice((page-1)*100,page*100)}
+ }
+ await releaseInfo({method},res,settings)
+ return {value,status,page}
+}
+const list=[release('v1','2025-05-01','exe',3),release('v2','2025-06-02','exe',4),release('v3','2025-06-03','msi',5),release('v4','2025-06-04','zip',60),release('v5','2025-06-05','exe',70,{draft:true}),release('v6','2025-06-06','exe',44,{prerelease:true})]
+const {value}=await query(list)
+assert.equal(value.count,12)
+assert.equal(value.tag,'v2')
+assert.equal(value.history.length,3)
+assert.equal(value.history[0].tag,'v3')
+assert.equal((await query(list,{selaDownloads:false})).value.exe,undefined)
+assert.equal((await query(list,{selaStats:false})).value.count,undefined)
+assert.equal((await query([])).value.count,0)
+assert.equal((await query([],{},'POST')).status,405)
+assert.equal((await query([],{},'GET',true)).status,503)
+assert.equal((await query(Array(101).fill(list[0]))).value.count,303)
+console.log('SELA markup, admin switches, API filters, pagination, counts and errors passed')
+
+// Exercise actual client handlers with a small DOM substitute, without a browser or network.
+const code=fs.readFileSync('public/sela-player.js','utf8')
+function client(snapshot,enabled=true,stored='en',reduced=false){
+ const el=()=>({textContent:'',hidden:false,dataset:{},style:{setProperty(k,v){this[k]=v}},classList:{toggle(k,v){this[k]=v}},children:[],get childElementCount(){return this.children.length},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]}})
+ const nodes=Object.fromEntries(ids.map(id=>[id,el()]))
+ nodes.unduh.dataset={enabled:String(enabled),label:''}
+ nodes.lineNo.previousElementSibling=el()
+ const groups={'.counter':[el(),el()],'.download':[el(),el()],'.rail i':[el()],'.screens':[el()],'.screens b':[el(),el(),el()],'[data-mode]':[...html.matchAll(/data-mode="([^"]+)">([^<]+)/g)].map(([,mode,name])=>({...el(),dataset:{mode},textContent:name}))}
+ const document={documentElement:{},querySelectorAll:s=>groups[s],querySelector:s=>groups[s][0],getElementById:id=>nodes[id],createElement:el,addEventListener(){}}
+ let timer
+ const window={SELA_SNAPSHOT:snapshot,matchMedia:()=>({matches:reduced})}
+ const localStorage={getItem(){return stored},setItem(k,v){stored=v}}
+ vm.runInNewContext(code,{document,window,localStorage,Intl,Date,setInterval(fn){timer=fn}})
+ return {nodes,groups,document,timer,localStorage}
+}
+const {nodes,groups,document,timer,localStorage}=client(value)
+assert.equal(groups['.download'][0].href,value.exe)
+assert(groups['.counter'][1].textContent.includes('12 installer'))
+nodes.lang.onclick()
+assert.equal(document.documentElement.lang,'id')
+assert.equal(localStorage.getItem(),'id')
+assert(groups['.counter'][0].textContent.includes('Telah diunduh 12 kali'))
+nodes.normal.onclick()
+assert(groups['.screens b'].every(el=>el.textContent==='Irama milik kita.'))
+nodes.split.onclick()
+assert.equal(groups['.screens b'][1].textContent,'milik')
+assert.equal(groups['[data-mode]'].length,7)
+for(const b of groups['[data-mode]']){
+ b.onclick()
+ assert.equal(b['aria-pressed'],'true')
+ assert(nodes.words.children.length>0)
+ for(let j=0;j<11;j++)timer()
+}
+nodes.toggle.onclick()
+const previous=nodes.lineNo.textContent
+for(let j=0;j<20;j++)timer()
+assert.equal(nodes.lineNo.textContent,previous)
+assert.equal(client(value,false).groups['.download'][1].href,undefined)
+assert.equal(client({...value,exe:'https://example.org/SELA.exe'}).groups['.download'][0].href,undefined)
+assert.equal(client(value,true,'id',true).nodes.toggle.textContent,'▶')
+console.log('SELA client logic passed for 7 modes, pause, language, split, normal, reduced motion and links')
