@@ -4,6 +4,8 @@ import vm from 'node:vm'
 import {selaPage,releaseInfo} from '../lib/sela.js'
 const escape=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const html=selaPage({},escape)
+assert.match(html,/<\/h1>\s*<p class="tagline"><span lang="en">Your music\. Your lyrics\. Your vibe\.<\/span><span lang="id">Musikmu\. Lirikmu\. Suasanamu\.<\/span><\/p>\s*<p class="intro">/)
+assert.equal(html.split('class="tagline"').length,2)
 const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])
 assert.equal(new Set(ids).size,ids.length)
 for(const [,id] of html.matchAll(/href="#([^"]+)"/g))assert(ids.includes(id),id)
