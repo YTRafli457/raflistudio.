@@ -1,4 +1,4 @@
-// Non-production benchmark on the release branch. No account access or changes to live content.
+// Read-only public check after maintenance, or local fixture with no account access.
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {execFile} from 'node:child_process'
@@ -21,8 +21,24 @@ const app=createServer((req,res)=>{
  res.statusCode=404;res.end()
 })
 await new Promise(ok=>app.listen(0,'127.0.0.1',ok))
+const live=process.argv.includes('--production')
+const url=live?'https://raflistudio.vercel.app/sela':'http://127.0.0.1:'+app.address().port+'/sela'
 try{
- await promisify(execFile)('npx',['--yes','lighthouse@12.8.2','http://127.0.0.1:'+app.address().port+'/sela','--quiet','--chrome-flags=--headless --disable-dev-shm-usage','--only-categories=seo,performance','--output=json','--output-path=./lh-sela.json'],{timeout:135000})
+ if(live){
+  const sitemap=await fetch('https://raflistudio.vercel.app/sitemap.xml')
+  if(!sitemap.ok)throw Error('Sitemap unavailable')
+  const pages=Array.from((await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g),m=>m[1])
+  if(!pages.includes(url)||pages.length>100)throw Error('Check sitemap')
+  for(const page of pages){
+   if(new URL(page).origin!==new URL(url).origin)throw Error('Sitemap origin')
+   const r=await fetch(page,{redirect:'error'})
+   const html=await r.text()
+   if(!r.ok||r.headers.get('x-robots-tag')?.includes('noindex')||!html.includes('rel="canonical" href="'+page+'"'))throw Error('Inspect '+page)
+  }
+  console.log('Public URLs with successful response and canonical',pages.length)
+ }
+ console.log(live?'Production audit':'Fixture audit')
+ await promisify(execFile)('npx',['--yes','lighthouse@12.8.2',url,'--quiet','--chrome-flags=--headless --disable-dev-shm-usage','--only-categories=seo,performance','--output=json','--output-path=./lh-sela.json'],{timeout:135000})
  const json=JSON.parse(readFileSync('./lh-sela.json'))
  if(json.runtimeError)throw Error(json.runtimeError.message)
  for(const [k,c] of Object.entries(json.categories)){
