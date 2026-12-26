@@ -89,3 +89,22 @@ assert.equal(client(value,false).groups['.download'][1].href,undefined)
 assert.equal(client({...value,exe:'https://example.org/SELA.exe'}).groups['.download'][0].href,undefined)
 assert.equal(client(value,true,'id',true).nodes.toggle.textContent,'▶')
 console.log('SELA client logic passed for 7 modes, pause, language, split, normal, reduced motion and links')
+
+const r3Tag='v0.5.1-beta'
+const exeName='SELA-Preview-0.5.1-r3-x64-Setup.exe'
+const latest=release(r3Tag,'2026-12-26','exe',1,{body:'SELA 0.5.1 Beta R3\r\n\r\n### Installation'})
+Object.assign(latest.assets[0],{name:exeName,browser_download_url:base+r3Tag+'/'+exeName,size:3204003})
+latest.assets.push({...latest.assets[0],name:'SHA256SUMS.txt',download_count:9})
+const current=(await query([latest,...list])).value
+assert.equal(current.history[0].notes,'SELA 0.5.1 Beta R3')
+assert.equal(current.count,13)
+assert.equal(current.size,3204003)
+assert.equal(current.exe,base+r3Tag+'/'+exeName)
+for(const language of ['en','id']){
+ const site=client(current,true,language)
+ assert(site.groups['.download'].every(a=>a.href===current.exe))
+ assert(site.nodes.version.textContent.includes(r3Tag))
+}
+assert(html.includes('SELA otomatis mencari lirik di LRCLIB.'))
+assert(html.includes('/blob/v0.5.1-beta/SIGNING.md'))
+console.log('Both download buttons, language variants, checksum exclusion and R3 release summary OK')
