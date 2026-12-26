@@ -14,7 +14,7 @@ assert.equal(html.split('href="https://trakteer.id/rafli_firdaus11"').length-1,2
 assert(html.includes('Dukung via Trakteer'))
 assert(html.includes('Support on Trakteer'))
 assert.equal((html.match(/src="\/sela-assets\/display-/g)||[]).length,3)
-assert.equal((html.match(/<details>/g)||[]).length,10)
+assert.equal((html.match(/<details>/g)||[]).length,13)
 const custom=selaPage({selaDownloads:false,selaStats:false,selaLabel:'" <script> ',selaTitle:'<h1>',selaNote:'<img>'},escape)
 assert(!custom.includes('<script>')&&!custom.includes('<h1><h1>')&&!custom.includes('<img>'))
 assert(custom.includes('data-enabled="false"'))
@@ -107,5 +107,14 @@ for(const language of ['en','id']){
  assert(site.nodes.version.textContent.includes(r3Tag))
 }
 assert(html.includes('SELA Lyrics otomatis mencari lirik di LRCLIB.'))
-assert(html.includes('/blob/v0.5.1-beta/SIGNING.md'))
+assert(html.includes('/blob/v0.5.3-beta/SIGNING.md'))
 console.log('Both download buttons, language variants, checksum exclusion and R3 release summary OK')
+
+const beta=release('v0.5.3-beta','2026-12-26T15:30:00Z','exe',2)
+const setup='SELA-Lyrics-0.5.3-Beta-x64-Setup.exe'
+Object.assign(beta.assets[0],{name:setup,browser_download_url:base+beta.tag_name+'/'+setup,size:3299133})
+const live=(await query([latest,beta])).value
+assert.equal(live.count,3)
+assert.equal(live.exe,base+'v0.5.3-beta/'+setup)
+for(const lang of ['id','en'])assert(client(live,true,lang).groups['.download'].every(a=>a.href===live.exe))
+console.log('0.5.3 Beta links and retained installer totals passed')

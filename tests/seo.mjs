@@ -33,8 +33,8 @@ try{
  assert(html.includes('<title>'+title+'</title>'))
  for(const marker of ['property="og:title"','name="twitter:title"'])assert(html.includes(marker+' content="'+title+'"'))
  assert(html.includes('rel="canonical" href="'+root+'"'))
- assert(html.includes('SELA Lyrics')&&html.includes('Smart Mix')&&html.includes('0.5.3 Beta 1'))
- assert(!html.includes('sela-desktop'))
+ assert(html.includes('SELA Lyrics')&&html.includes('Smart Mix')&&html.includes('SELA Lyrics <br><em>0.5.3 Beta</em>'))
+ assert(!/sela-desktop|0\.5\.3 Beta 1|Total unduhan EXE|Public EXE and MSI downloads/.test(html))
  const ld=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph']
  for(const type of ['Organization','WebSite','SoftwareApplication','BreadcrumbList','WebPage'])assert(ld.some(x=>x['@type']===type))
  assert.equal(ld.find(x=>x['@type']==='SoftwareApplication').name,'SELA Lyrics')
