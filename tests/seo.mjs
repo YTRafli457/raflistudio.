@@ -1,0 +1,69 @@
+// Exercise the real page handler with a read-only in-memory Blob fixture.
+import assert from 'node:assert/strict'
+import {registerHooks} from 'node:module'
+import {createServer} from 'node:http'
+import {readFileSync,existsSync} from 'node:fs'
+import {base,root,verification,sitemap,selaHead} from '../lib/seo.js'
+registerHooks({resolve(id,ctx,next){
+ if(id!=='@vercel/blob')return next(id,ctx)
+ const mock='export function get(k){return globalThis.testBlob(k)};export function head(){throw Error()};export const put=head'
+ return {url:'data:text/javascript,'+encodeURIComponent(mock),shortCircuit:true}
+}})
+const {default:handler}=await import('../api/page.js')
+const {migrate}=await import('../lib/core.js')
+const state=migrate(JSON.parse(readFileSync('tests/snapshot.json','utf8')))
+globalThis.testBlob=async k=>k==='portfolio/studio-v2.json'?{stream:new Response(JSON.stringify(state)).body,blob:{etag:'test'}}:null
+const server=createServer((req,res)=>{
+ res.status=s=>{res.statusCode=s;return res}
+ res.json=v=>res.end(JSON.stringify(v))
+ return handler(req,res)
+})
+await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
+const get=async(path,status=200)=>{
+ const res=await fetch('http://127.0.0.1:'+server.address().port+path)
+ const text=await res.text()
+ assert.equal(res.status,status,path+' returned '+res.status+' '+text.slice(0,70))
+ return {text,headers:res.headers}
+}
+try{
+ const title='SELA Lyrics – Desktop Lyrics Visualizer for Windows'
+ const {text:html,headers}=await get('/sela')
+ assert(!headers.has('x-robots-tag'))
+ assert.equal(html.split('<h1').length,2)
+ assert(html.includes('<title>'+title+'</title>'))
+ for(const marker of ['property="og:title"','name="twitter:title"'])assert(html.includes(marker+' content="'+title+'"'))
+ assert(html.includes('rel="canonical" href="'+root+'"'))
+ assert(html.includes('SELA Lyrics')&&html.includes('Smart Mix')&&html.includes('0.5.3 Beta 1'))
+ assert(!html.includes('sela-desktop'))
+ const ld=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph']
+ for(const type of ['Organization','WebSite','SoftwareApplication','BreadcrumbList','WebPage'])assert(ld.some(x=>x['@type']===type))
+ assert.equal(ld.find(x=>x['@type']==='SoftwareApplication').name,'SELA Lyrics')
+ assert(!/ratingValue|aggregateRating|reviewCount|userInteractionCount/.test(html))
+ assert(!selaHead({selaDownloads:false}).includes('downloadUrl'))
+ for(const [,src] of html.matchAll(/(?:src|href)="(\/[^"]+)"/g))assert(existsSync('public'+src),src)
+ assert((await get('/robots.txt')).text.includes('Sitemap: '+base+'/sitemap.xml'))
+ const {text:xml}=await get('/sitemap.xml')
+ const paths=Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g),m=>m[1].slice(base.length))
+ assert(paths.includes('/sela')&&!paths.includes('/card')&&!paths.includes('/admin'))
+ for(const path of paths){
+  const {text}=await get(path)
+  assert(text.includes('rel="canonical" href="'+base+path+'"'),path)
+  assert(text.includes('<h1'),path)
+ }
+ assert((await get('/')).text.includes('href="/sela"'))
+ state.cardLive=true
+ assert((await get('/sitemap.xml')).text.includes(base+'/card'))
+ await get('/card')
+ state.selaLive=false
+ await get('/sela',404)
+ assert(!(await get('/sitemap.xml')).text.includes(root))
+ state.selaLive=true;state.noIndex=true
+ assert.equal((await get('/sela')).headers.get('x-robots-tag'),'noindex')
+ assert(!sitemap(state).includes('<loc>'))
+ state.noIndex=false;state.maintenance=true
+ assert.equal((await get('/sela',503)).headers.get('retry-after'),'3600')
+ await get('/robots.txt')
+ assert.equal(verification({GOOGLE_SITE_VERIFICATION:'<img src=x>'}),'')
+ assert(verification({GOOGLE_SITE_VERIFICATION:'a1234',BING_SITE_VERIFICATION:'a1234'}).includes('msvalidate.01'))
+ console.log('OK HTTP, canonical, SSR headings, sitemap, robots, five schema nodes, admin switches, maintenance, verification, assets',paths)
+}finally{server.close()}

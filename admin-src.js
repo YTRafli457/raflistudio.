@@ -10,7 +10,7 @@ import {appLogo,e,opt,object,objectStyle,category,social,detail} from './public/
 import {players} from './public/player.js';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 import {rateCard} from './public/ratecard.js'
-const tabs={home:'Ringkasan',sela:'SELA Desktop',experience:'Visual & Showreel',services:'Jasa & Harga',clients:'Klien',faq:'FAQ',calendar:'Kalender konten',trash:'Sampah',activity:'Aktivitas',checker:'Cek tautan',analytics:'Analitik',history:'Riwayat versi',seo:'SEO Manager',digital:'Kartu digital',compressor:'Kompres media',order:'Urutan beranda',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Voice Booth & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',timeline:'Creative Journey',honors:'Certificates & Awards',settings:'Pengaturan',studio:'Tema, CV & Backup'};
+const tabs={home:'Ringkasan',sela:'SELA Lyrics',experience:'Visual & Showreel',services:'Jasa & Harga',clients:'Klien',faq:'FAQ',calendar:'Kalender konten',trash:'Sampah',activity:'Aktivitas',checker:'Cek tautan',analytics:'Analitik',history:'Riwayat versi',seo:'SEO Manager',digital:'Kartu digital',compressor:'Kompres media',order:'Urutan beranda',works:'Karya',cats:'Kategori & tag',library:'Pustaka media',social:'Media sosial',extras:'Voice Booth & bahasa',toolkit:'Tools I Use',reviews:'Testimoni',hero:'Visual hero',about:'About Me',timeline:'Creative Journey',honors:'Certificates & Awards',settings:'Pengaturan',studio:'Tema, CV & Backup'};
 const states={draft:'Draf',published:'Publik',hidden:'Disembunyikan'};
 const mime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','audio/webm':'weba','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav','audio/ogg':'ogg','video/mp4':'mp4','video/webm':'webm'};
 const uid=()=>crypto.randomUUID().replaceAll('-','');
@@ -614,8 +614,8 @@ async function loadLibrary(path){
  }catch(err){area.textContent=err.message;if(path)area.insertAdjacentHTML('beforeend',btn('close','Tutup'))}
 }
 function selaPanel(){
- return `<div class="pane"><h3>SELA Desktop</h3>
- <p><a href="/sela" target="_blank" rel="noopener">Lihat halaman SELA ↗</a></p>
+ return `<div class="pane"><h3>SELA Lyrics</h3>
+ <p><a href="/sela" target="_blank" rel="noopener">Lihat halaman SELA Lyrics ↗</a></p>
  ${check('selaLive','Publikasikan halaman dan tampilkan di navigasi')}
  ${text('selaTitle','Judul halaman','text',false,'maxlength="90" placeholder="Lirik yang ikut hidup."')}
  ${text('selaIntro','Deskripsi aplikasi','textarea',false,'maxlength="500"')}
@@ -624,7 +624,7 @@ function selaPanel(){
  ${check('selaDownloads','Aktifkan unduhan setelah rilis publik tersedia')}
  ${check('selaStats','Tampilkan jumlah unduhan')}
  ${text('selaLabel','Teks tombol','text',false,'maxlength="48" placeholder="Unduh untuk Windows"')}
- <p>Installer EXE dan MSI mengikuti rilis stabil terbaru di <a href="https://github.com/YTRafli457/sela-desktop/releases" target="_blank" rel="noopener">GitHub Releases ↗</a>. Tanpa EXE publik, tombol menampilkan Segera hadir. Statistik menjumlahkan unduhan installer dari seluruh rilis stabil.</p></div>`
+ <p>Installer EXE dan MSI mengikuti rilis stabil terbaru di <a href="https://github.com/YTRafli457/SELA-Lyrics/releases" target="_blank" rel="noopener">GitHub Releases ↗</a>. Tanpa EXE publik, tombol menampilkan Segera hadir. Statistik menjumlahkan unduhan installer dari seluruh rilis stabil.</p></div>`
 }
 function initStudio(data){
  for(const k of ['selaLive','selaDownloads','selaStats'])data[k]??=true

@@ -19,7 +19,7 @@ const custom=selaPage({selaDownloads:false,selaStats:false,selaLabel:'" <script>
 assert(!custom.includes('<script>')&&!custom.includes('<h1><h1>')&&!custom.includes('<img>'))
 assert(custom.includes('data-enabled="false"'))
 assert.equal((custom.match(/class="counter"[^>]+hidden/g)||[]).length,2)
-const base='https://github.com/YTRafli457/sela-desktop/releases/download/'
+const base='https://github.com/YTRafli457/SELA-Lyrics/releases/download/'
 function release(tag,date,ext,n,overrides={}){
  const name='SELA.'+ext
  return {published_at:date,tag_name:tag,body:'<test>',assets:[{state:'uploaded',name,size:2100000,download_count:n,browser_download_url:base+tag+'/'+name}],...overrides}
@@ -28,6 +28,7 @@ async function query(rows,settings={},method='GET',error=false){
  let value,status=200,page=0
  const res={json(data){value=JSON.parse(JSON.stringify(data))},status(code){status=code;return this},end(){},setHeader(){}}
  global.fetch=async url=>{
+  assert(url.startsWith('https://api.github.com/repos/YTRafli457/SELA-Lyrics/releases?'))
   assert(url.endsWith('&page='+(++page)))
   return {ok:!error,status:error?503:200,json:async()=>rows.slice((page-1)*100,page*100)}
  }
@@ -105,6 +106,6 @@ for(const language of ['en','id']){
  assert(site.groups['.download'].every(a=>a.href===current.exe))
  assert(site.nodes.version.textContent.includes(r3Tag))
 }
-assert(html.includes('SELA otomatis mencari lirik di LRCLIB.'))
+assert(html.includes('SELA Lyrics otomatis mencari lirik di LRCLIB.'))
 assert(html.includes('/blob/v0.5.1-beta/SIGNING.md'))
 console.log('Both download buttons, language variants, checksum exclusion and R3 release summary OK')

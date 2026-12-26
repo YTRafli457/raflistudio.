@@ -11,7 +11,7 @@
  try{if(localStorage.getItem(languageKey)==='id')lang='id'}catch{}
  const t=(en,id)=>lang==='id'?id:en
  const date=str=>str&&!Number.isNaN(Date.parse(str))?new Intl.DateTimeFormat(lang==='id'?'id-ID':'en-GB',{dateStyle:'medium'}).format(new Date(str)):''
- const safe=url=>typeof url==='string'&&/^https:\/\/github\.com\/YTRafli457\/sela-desktop\/releases\/download\/[\w.-]+\/[\w.%+-]+\.(?:exe|msi)$/i.test(url)
+ const safe=url=>typeof url==='string'&&/^https:\/\/github\.com\/YTRafli457\/SELA-Lyrics\/releases\/download\/[\w.-]+\/[\w.%+-]+\.(?:exe|msi)$/i.test(url)
  function releases(){
   const enabled=allowed&&safe(data?.exe)
   const label=enabled?(form.label||t('Download for Windows','Unduh untuk Windows'))+' ↓':
@@ -120,7 +120,7 @@
   document.documentElement.lang=lang
   by('lang').textContent=t('ID','EN')
   by('lang').title=t('Bahasa Indonesia','English')
-  document.title=t('SELA — Immersive Music & Lyrics Visualizer · Rafli Studio','SELA — Visualisasi musik dan lirik · Rafli Studio')
+  document.title='SELA Lyrics – Desktop Lyrics Visualizer for Windows'
   releases();display();draw();play()
  }
  by('lang').onclick=()=>{

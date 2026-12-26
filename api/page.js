@@ -5,7 +5,7 @@ import {read,visible,auth,same,clean} from '../lib/core.js';
 import {missingPage} from '../lib/missing.js';
 import {fields,availability} from '../public/model.js';
 import {e,external,cover,medium,object,social,glyph,tile,detail,lightbox,opt} from '../public/view.js';
-const base='https://raflistudio.vercel.app';
+import {base,verification,robots,sitemap,graph} from '../lib/seo.js';
 const nav=(path,name,page)=>`<a href="${path}" ${page===path?'class="active" aria-current="page"':''}>${name}</a>`;
 const contact=d=>!d.hidden.includes('contact')&&(d.links.length||d.email||d.whatsapp);
 function inquiry(d){
@@ -193,7 +193,7 @@ export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const path=new URL(req.url,'https://local').pathname;
  const page=path==='/api/page'?String(req.query?.route||'home'):path.slice(1)||'home';
- if(page==='robots.txt')return res.setHeader('Content-Type','text/plain; charset=utf-8'),res.end('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/site\nDisallow: /api/library\nSitemap: '+base+'/sitemap.xml');
+ if(page==='robots.txt'){res.setHeader('Content-Type','text/plain; charset=utf-8');return res.end(robots)}
  let d;
  if(req.method==='POST'){
   if(!auth(req)||!same(req))return res.status(403).end();
@@ -213,6 +213,7 @@ export default async function handler(req,res){
   res.setHeader('Content-Type','text/vcard; charset=utf-8');res.setHeader('Content-Disposition','attachment; filename="Rafli.vcf"');return res.end(vcard(d))
  }
  if(d.maintenance){
+  res.setHeader('Cache-Control','no-store');
   res.statusCode=503;res.setHeader('Retry-After','3600');res.setHeader('Content-Type','text/html; charset=utf-8');
   return res.end(`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(d.brand)} · Maintenance</title><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script>${theme(d)}</head>
   <body style="display:grid;place-items:center;min-height:100svh;background:radial-gradient(ellipse at center,var(--halo),transparent 70%),var(--bg)"><main class="wrap" style="text-align:center;max-width:760px;overflow-wrap:anywhere"><img src="/icon.svg" width="62" alt=""><p>${e(d.brand)}</p><h1 style="font-size:clamp(40px,7vw,84px)">Segera <em>kembali.</em></h1><p>${e(d.notice||'Portofolio sedang diperbarui. Silakan mampir lagi nanti.')}</p></main></body></html>`)
@@ -223,7 +224,7 @@ export default async function handler(req,res){
   res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(selaPage(d,e))
  }
  if(page==='sitemap.xml'){
-  res.setHeader('Content-Type','application/xml; charset=utf-8');return res.end('﻿<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/works','/about',...(d.selaLive===false?[]:['/sela']),...d.works.map(w=>'/works/'+w.id)].map(p=>'<url><loc>'+base+p+'</loc></url>').join('')+'</urlset>')
+  res.setHeader('Content-Type','application/xml; charset=utf-8');return res.end(sitemap(d))
  }
  const project=d.works.find(w=>page==='works/'+w.id);
  const here=page==='home'?'/':page==='about'?'/about':page==='card'?'/card':'/works';
@@ -235,15 +236,15 @@ export default async function handler(req,res){
  const title=project?.seoTitle||(project?.title||(page==='card'?d.name:'')||(page==='home'?d.meta||d.name||d.header:page==='about'?'About Me':'Works'))+' — '+d.brand;
  const desc=(project?.seoDesc||project?.desc||(page==='about'?d.about:'')||d.description||d.bio).slice(0,200);
  const image=(project&&cover(project))||d.og||cover(d.works.find(w=>w.featured)||{media:[]})||d.portrait||'/camera.webp';
- const ld={'@context':'https://schema.org','@type':project?'CreativeWork':page==='about'?'ProfilePage':'WebPage',name:title,url:canonical,description:desc,image:base+image};
+ const ld={'@type':project?'CreativeWork':page==='about'?'ProfilePage':'WebPage',name:title,url:canonical,description:desc,image:new URL(image,base).href};
  if(page==='about')ld.mainEntity={'@type':'Person',name:d.name||d.header,sameAs:d.links.map(a=>a.url)};
  const html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
- <title>${e(title)}</title><meta name="description" content="${e(desc)}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><meta property="og:site_name" content="${e(d.brand)}"><meta property="og:title" content="${e(page==='home'&&d.socialTitle||title)}"><meta property="og:description" content="${e(page==='home'&&d.socialDesc||desc)}"><meta property="og:image" content="${e(base+image)}"><meta name="twitter:card" content="summary_large_image">
+ <title>${e(title)}</title><meta name="description" content="${e(desc)}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><meta property="og:site_name" content="${e(d.brand)}"><meta property="og:title" content="${e(page==='home'&&d.socialTitle||title)}"><meta property="og:description" content="${e(page==='home'&&d.socialDesc||desc)}"><meta property="og:image" content="${e(ld.image)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(title)}"><meta name="twitter:description" content="${e(desc)}"><meta name="twitter:image" content="${e(ld.image)}">
  <link rel="icon" href="${e(d.favicon||'/icon.svg')}"><link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
- <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>
+ ${verification()}${graph(ld)}
  <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><link rel="stylesheet" href="/portfolio.css"><link rel="stylesheet" href="/experience.css">${d.features?.transitions?'<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root){animation:fadeOut .18s ease both}::view-transition-new(root){animation:fadeIn .28s ease both}main{animation:fadeIn .28s ease both}}</style>':''}${theme(d)}<script type="module" src="/site.js"></script></head>
  <body id="atas" data-playlist="${d.features?.playlist?'yes':'no'}" data-logo="${d.features?.watermark?e(d.brandImage||'/icon.svg'):''}" data-cursor="${d.cursorGlow===false?'off':'on'}">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img style="object-fit:contain" src="${e(d.brandImage||'/icon.svg')}" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
- <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${d.selaLive!==false?nav('/sela','SELA',here):''}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
+ <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${d.selaLive!==false?nav('/sela','SELA Lyrics',here):''}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
  <div class="tools"><button class="language" type="button" aria-label="Switch to English">EN</button>${d.fx.enabled?`<button class="circle" id="sound-fx" data-volume="${d.fx.volume}" data-audio="${e(d.fx.audio)}"  aria-label="Aktifkan efek suara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button>`:''}<button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
  <main id="main">${page==='card'?card(d):project?single(d,project):page==='about'?about(d)+toolsList(d):page==='works'?works(d):home(d)}</main>${end(d,page==='home')}</body></html>`;
 

@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.js"
+    "build": "node build.js",
+    "test:seo": "node tests/sela-page.mjs && node tests/seo.mjs",
+    "indexnow": "node indexnow.mjs"
   },
   "engines": {
     "node": ">=22"

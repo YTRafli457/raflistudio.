@@ -17,3 +17,9 @@ for(const [file,width] of [['camera',520],['mic',258]]){
 import {writeFileSync} from 'node:fs';
 import {missingPage} from './lib/missing.js';
 writeFileSync('public/404.html',missingPage);
+
+// The IndexNow proof is public by design. No indexing requests run during builds.
+const key=process.env.INDEXNOW_KEY||''
+if(/^[A-Za-z0-9-]{8,128}$/.test(key)&&process.env.VERCEL_ENV==='production'){
+ writeFileSync('public/'+key+'.txt',key,{flag:'wx'})
+}
