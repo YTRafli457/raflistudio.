@@ -44,17 +44,14 @@
     continue
    }
    const lead=document.createElement('span'),amount=document.createElement('strong')
-   const unit=document.createElement('span'),note=document.createElement('a'),status=document.createElement('span')
+   const unit=document.createElement('span'),status=document.createElement('span')
    lead.textContent=t('Downloaded by ','Telah diunduh oleh ')
    amount.textContent=new Intl.NumberFormat(lang==='id'?'id-ID':'en').format(number)
    unit.textContent=t(number===1?' person':' people',' orang')
-   note.href='#count-note'
-   note.textContent='*'
-   note.setAttribute('aria-label',t('How downloads are counted','Cara menghitung unduhan'))
    status.textContent=(snap?.asOf?' · '+t('Snapshot','Cuplikan')+' '+date(snap.asOf):'')+
      (failure?' · '+t('last known','data terakhir'):'')
-   counter.title=t('GitHub counts installer downloads. Repeat downloads are included.','GitHub menghitung unduhan installer, termasuk unduhan berulang.')
-   counter.replaceChildren(lead,amount,unit,note,status)
+   counter.title=t('Windows installer downloads on GitHub','Total unduhan installer Windows di GitHub')
+   counter.replaceChildren(lead,amount,unit,status)
   }
   const history=by('history')
   history.replaceChildren()

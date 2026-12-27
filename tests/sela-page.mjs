@@ -8,6 +8,7 @@ assert.match(html,/<\/h1>\s*<p class="tagline"><span lang="en">Your music\. Your
 assert.equal(html.split('class="tagline"').length,2)
 const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])
 assert.equal(new Set(ids).size,ids.length)
+assert(!html.includes('count-note'))
 for(const [,id] of html.matchAll(/href="#([^"]+)"/g))assert(ids.includes(id),id)
 for(const [,file] of html.matchAll(/(?:href|src)="(\/[^"]+)"/g))assert(fs.existsSync('public'+file.split('?')[0]),file)
 assert.equal(html.split('href="https://trakteer.id/rafli_firdaus11"').length-1,2)
@@ -74,11 +75,11 @@ function client(snapshot,enabled=true,stored='en',reduced=false){
 }
 const {nodes,groups,document,timer,localStorage}=client(value)
 assert.equal(groups['.download'][0].href,value.exe)
-assert(groups['.counter'][1].textContent.includes('Downloaded by 12 people*'))
+assert(groups['.counter'][1].textContent.includes('Downloaded by 12 people'))
 nodes.lang.onclick()
 assert.equal(document.documentElement.lang,'id')
 assert.equal(localStorage.getItem(),'id')
-assert(groups['.counter'][0].textContent.includes('Telah diunduh oleh 12 orang*'))
+assert(groups['.counter'][0].textContent.includes('Telah diunduh oleh 12 orang'))
 nodes.normal.onclick()
 assert(groups['.screens b'].every(el=>el.textContent==='Irama milik kita.'))
 nodes.split.onclick()
@@ -152,9 +153,8 @@ for(const lang of ['id','en']){
  }
  for(const counter of groups['.counter']){
   assert.equal(counter.children[1].textContent,lang==='id'?'1.003':'1,003')
-  assert.equal(counter.textContent,lang==='id'?'Telah diunduh oleh 1.003 orang*':'Downloaded by 1,003 people*')
-  assert.equal(counter.children[3].href,'#count-note')
-  assert(ids.includes('count-note'))
+  assert.equal(counter.textContent,lang==='id'?'Telah diunduh oleh 1.003 orang':'Downloaded by 1,003 people')
+  assert(!counter.children.some(child=>child.href))
  }
 }
 const blocked=client(ready,false).groups['.download'][0]
