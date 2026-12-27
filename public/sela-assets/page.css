@@ -184,10 +184,7 @@ footer{justify-content:space-between;border-top:1px solid var(--line)}
 footer{flex-wrap:wrap;padding:20px 0}
 #scene.stopped #words span{animation:none}
 @media(max-width:420px){footer{font-size:12px;gap:9px}.install>div{padding:23px}}
-.countRow,.coffee{display:flex;align-items:center}
-.countRow{margin-top:13px;gap:6px 18px;flex-wrap:wrap}
-.countRow .counter{margin:0;min-height:0}
-.countRow .counter:empty{display:none}
+.coffee{display:flex;align-items:center}
 .coffee{gap:6px;font-size:13px;color:#ffc1df;font-weight:700;padding:5px 0}
 .coffee:hover{color:#fff}
 .coffee:hover svg{fill:#ff8bb2;stroke:#ff8bb2}
@@ -202,3 +199,47 @@ footer{flex-wrap:wrap;padding:20px 0}
 #words span{margin-inline:.11em}
 #scene[data-style=brat] #words span{margin-inline:.14em}
 #scene[data-style=pulse] #words{position:absolute;top:59%;transform:none}
+
+/* Windows release and download help */
+#unduh{width:fit-content;max-width:100%}
+#unduh .row{justify-content:center;gap:8px 20px;margin-top:24px}
+.downloadInfo{max-width:100%;width:fit-content;margin:13px auto 0;text-align:center}
+.quickLinks{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 clamp(16px,2vw,30px)}
+.quickLinks a{display:inline-flex;align-items:center;gap:6px;min-height:38px;color:#91beff;font-size:clamp(15px,1.26vw,18px);font-weight:700}
+.quickLinks [aria-hidden]{font:700 1.37em/1 Arial,sans-serif;transition:transform .2s}
+.quickLinks a:hover,.signature a:hover,.releaseLink:hover,.thanks a:hover{color:#e4eeff;text-decoration:underline;text-underline-offset:.2em}
+.quickLinks a:hover [aria-hidden]{transform:translateX(2px)}
+.downloadInfo .counter{margin-top:4px;font-size:15px;line-height:1.6}
+.counter strong{color:white;font-weight:700}
+.signature{margin:9px auto 0;font-size:12.5px;line-height:1.5;text-wrap:balance}
+.signature a,.thanks a,.releaseLink{display:inline-block;color:#a3c7ff;font-weight:bold}
+.thanks{margin:14px auto 0;padding:14px 17px;max-width:43ch;text-align:left;border-left:3px solid #a6e8c9;background:#a6e8c90d;border-radius:0 12px 12px 0;font-size:14px}
+.thanks strong{display:block;color:#c2f8de;font-size:16px}
+#whats-new{padding-block:clamp(45px,5vw,76px)}
+.highlights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%;margin:36px 0 24px}
+.highlights h3{font-size:clamp(22px,1.9vw,28px);color:#eee6ff;letter-spacing:-.035em}
+.highlights p{max-width:42ch;font-size:16px}
+#download>h2,#version{text-align:center;margin-inline:auto}
+#download{background:radial-gradient(ellipse 52% 34% at 50% 23%,#734bc432,transparent)}
+#download>.row{justify-content:center}
+#pasang>div{min-width:0}
+@media(max-width:970px){
+ .highlights{grid-template-columns:1fr;gap:24px}
+ .highlights p{max-width:64ch}
+ .highlights h3{margin-bottom:6px}
+}
+@media(max-width:540px){
+ #unduh{width:100%}
+ #unduh .row{gap:7px 15px}
+ #unduh .coffee{font-size:12px}
+ .quickLinks{gap:0 17px}
+ .quickLinks a{font-size:14px;gap:4px}
+ .downloadInfo .counter{font-size:14px}
+ .signature{font-size:12px}
+ .downloadInfo{margin-top:8px}
+}
+@media(max-width:390px){
+ .quickLinks{gap:0 12px}
+ .quickLinks a{font-size:13px}
+ #unduh .row{flex-direction:column}
+}

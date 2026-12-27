@@ -8,17 +8,24 @@
  const languageKey='rafli.sela.lang'
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)')
  let lang='en',data=null,failure=false,loading=false,split=true
- try{if(localStorage.getItem(languageKey)==='id')lang='id'}catch{}
+ if(/^id(?:-|$)/i.test(window.navigator?.language||''))lang='id'
+ try{
+  const stored=localStorage.getItem(languageKey)
+  if(stored==='en'||stored==='id')lang=stored
+ }catch{}
  const t=(en,id)=>lang==='id'?id:en
  const date=str=>str&&!Number.isNaN(Date.parse(str))?new Intl.DateTimeFormat(lang==='id'?'id-ID':'en-GB',{dateStyle:'medium'}).format(new Date(str)):''
  const safe=url=>typeof url==='string'&&/^https:\/\/github\.com\/YTRafli457\/SELA-Lyrics\/releases\/download\/[\w.-]+\/[\w.%+-]+\.(?:exe|msi)$/i.test(url)
  function releases(){
-  const enabled=allowed&&safe(data?.exe)
+  // Keep the verified installer reachable while fetching download totals.
+  const pinned=!data&&safe(form.stable)
+  const url=pinned?form.stable:data?.exe
+  const enabled=allowed&&safe(url)
   const label=enabled?(form.label||t('Download for Windows','Unduh untuk Windows'))+' ↓':
    !allowed?t('Downloads paused','Unduhan dijeda'):failure?t('Release unavailable','Rilis tidak terjangkau'):
    !data?t('Checking releases…','Memeriksa rilis…'):t('No installer yet','Installer belum tersedia')
   for(const el of all('.download')){
-   if(enabled)el.href=data.exe
+   if(enabled)el.href=url
    else el.removeAttribute('href')
    el.setAttribute('aria-disabled',String(!enabled))
    el.textContent=label
@@ -28,14 +35,21 @@
   if(!msi.hidden)msi.href=data.msi
   else msi.removeAttribute('href')
   by('releases').hidden=!allowed
-  by('version').textContent=enabled?[data.tag,'Windows x64',date(data.date),data.size?(data.size/1048576).toFixed(1)+' MiB':''].filter(Boolean).join('   ·   '):label
+  by('version').textContent=enabled?[pinned?'v1.0.0':data.tag,'Windows x64',date(data?.date),data?.size?(data.size/1048576).toFixed(1)+' MiB':''].filter(Boolean).join('   ·   '):label
   for(const counter of all('.counter')){
    if(counter.hidden)continue
    const number=data?.count
-   counter.textContent=Number.isSafeInteger(number)&&number>=0?
-    (snap?t('Snapshot','Cuplikan')+' · '+date(snap.asOf)+' · ':'')+
-    t(new Intl.NumberFormat('en').format(number)+' installer downloads','Telah diunduh '+new Intl.NumberFormat('id-ID').format(number)+' kali')+(failure?' · '+t('last known','data terakhir'):''):
-    failure?t('Count temporarily unavailable','Jumlah unduhan belum tersedia'):''
+   if(!Number.isSafeInteger(number)||number<0){
+    counter.textContent=failure?t('Count temporarily unavailable','Jumlah unduhan belum tersedia'):''
+    continue
+   }
+   const amount=document.createElement('strong'),copy=document.createElement('span')
+   amount.textContent=new Intl.NumberFormat(lang==='id'?'id-ID':'en').format(number)
+   copy.textContent=' '+t('downloads so far','unduhan sejauh ini')+
+     (snap?.asOf?' · '+t('Snapshot','Cuplikan')+' '+date(snap.asOf):'')+
+     (failure?' · '+t('last known','data terakhir'):'')
+   counter.title=t('Windows installer downloads across public versions on GitHub','Total unduhan installer Windows dari semua versi publik di GitHub')
+   counter.replaceChildren(amount,copy)
   }
   const history=by('history')
   history.replaceChildren()
@@ -46,6 +60,14 @@
    history.append(name,text)
   }
   if(failure&&!data)history.textContent=t('Could not reach GitHub.','GitHub belum dapat dijangkau.')
+ }
+ // A click is a welcome cue, never a locally counted or confirmed transfer.
+ for(const link of all('.download')){
+  link.onclick=()=>{
+   if(!allowed||!safe(link.href))return
+   const message=link.closest('#unduh,#download').querySelector('.thanks')
+   message.hidden=false
+  }
  }
  async function fetchReleases(){
   if(snap){data=snap;releases();return}

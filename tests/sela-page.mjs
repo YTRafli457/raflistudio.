@@ -9,7 +9,7 @@ assert.equal(html.split('class="tagline"').length,2)
 const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])
 assert.equal(new Set(ids).size,ids.length)
 for(const [,id] of html.matchAll(/href="#([^"]+)"/g))assert(ids.includes(id),id)
-for(const [,file] of html.matchAll(/(?:href|src)="(\/[^"]+)"/g))assert(fs.existsSync('public'+file),file)
+for(const [,file] of html.matchAll(/(?:href|src)="(\/[^"]+)"/g))assert(fs.existsSync('public'+file.split('?')[0]),file)
 assert.equal(html.split('href="https://trakteer.id/rafli_firdaus11"').length-1,2)
 assert(html.includes('Dukung via Trakteer'))
 assert(html.includes('Support on Trakteer'))
@@ -52,11 +52,15 @@ console.log('SELA markup, admin switches, API filters, pagination, counts and er
 // Exercise actual client handlers with a small DOM substitute, without a browser or network.
 const code=fs.readFileSync('public/sela-player.js','utf8')
 function client(snapshot,enabled=true,stored='en',reduced=false){
- const el=()=>({textContent:'',hidden:false,dataset:{},style:{setProperty(k,v){this[k]=v}},classList:{toggle(k,v){this[k]=v}},children:[],get childElementCount(){return this.children.length},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]}})
+ const el=()=>({textContent:'',hidden:false,dataset:{},style:{setProperty(k,v){this[k]=v}},classList:{toggle(k,v){this[k]=v}},children:[],get childElementCount(){return this.children.length},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items;this.textContent=items.map(x=>x.textContent).join('')}})
  const nodes=Object.fromEntries(ids.map(id=>[id,el()]))
  nodes.unduh.dataset={enabled:String(enabled),label:''}
  nodes.lineNo.previousElementSibling=el()
  const groups={'.counter':[el(),el()],'.download':[el(),el()],'.rail i':[el()],'.screens':[el()],'.screens b':[el(),el(),el()],'[data-mode]':[...html.matchAll(/data-mode="([^"]+)">([^<]+)/g)].map(([,mode,name])=>({...el(),dataset:{mode},textContent:name}))}
+ for(const download of groups['.download']){
+  download.message={hidden:true}
+  download.closest=()=>({querySelector:()=>download.message})
+ }
  const document={documentElement:{},querySelectorAll:s=>groups[s],querySelector:s=>groups[s][0],getElementById:id=>nodes[id],createElement:el,addEventListener(){}}
  let timer
  const window={SELA_SNAPSHOT:snapshot,matchMedia:()=>({matches:reduced})}
@@ -66,11 +70,11 @@ function client(snapshot,enabled=true,stored='en',reduced=false){
 }
 const {nodes,groups,document,timer,localStorage}=client(value)
 assert.equal(groups['.download'][0].href,value.exe)
-assert(groups['.counter'][1].textContent.includes('12 installer'))
+assert(groups['.counter'][1].textContent.includes('12 downloads so far'))
 nodes.lang.onclick()
 assert.equal(document.documentElement.lang,'id')
 assert.equal(localStorage.getItem(),'id')
-assert(groups['.counter'][0].textContent.includes('Telah diunduh 12 kali'))
+assert(groups['.counter'][0].textContent.includes('12 unduhan sejauh ini'))
 nodes.normal.onclick()
 assert(groups['.screens b'].every(el=>el.textContent==='Irama milik kita.'))
 nodes.split.onclick()
@@ -107,7 +111,7 @@ for(const language of ['en','id']){
  assert(site.nodes.version.textContent.includes(r3Tag))
 }
 assert(html.includes('SELA Lyrics otomatis mencari lirik di LRCLIB.'))
-assert(html.includes('/blob/v0.5.3-beta/SIGNING.md'))
+assert(html.includes('/blob/v1.0.0/SIGNING.md'))
 console.log('Both download buttons, language variants, checksum exclusion and R3 release summary OK')
 
 const beta=release('v0.5.3-beta','2026-12-26T15:30:00Z','exe',2)
@@ -118,3 +122,36 @@ assert.equal(live.count,3)
 assert.equal(live.exe,base+'v0.5.3-beta/'+setup)
 for(const lang of ['id','en'])assert(client(live,true,lang).groups['.download'].every(a=>a.href===live.exe))
 console.log('0.5.3 Beta links and retained installer totals passed')
+
+const official=release('v1.0.0','2026-12-27T08:43:00Z','exe',1000,{body:'Welcome to **SELA Lyrics**!\n\n### More'})
+const stable='SELA-Lyrics-1.0.0-x64-Setup.exe'
+const url=base+'v1.0.0/'+stable
+Object.assign(official.assets[0],{name:stable,browser_download_url:url,size:3339517})
+official.assets.push({state:'uploaded',name:'SHA256SUMS.txt',browser_download_url:base+'v1.0.0/SHA256SUMS.txt',download_count:111})
+const ready=(await query([latest,beta,official])).value
+assert.equal(ready.tag,'v1.0.0')
+assert.equal(ready.count,1003)
+assert.equal(ready.history[0].notes,'Welcome to SELA Lyrics!')
+assert.equal((html.match(/href="#whats-new"/g)||[]).length,2)
+assert.equal((html.match(/href="#pasang"/g)||[]).length,4)
+assert.equal(html.split('href="'+url+'"').length,3)
+assert(!custom.includes(url))
+assert(!/SELA Preview|0\.5\.3 Beta|PREVIEW/.test(html))
+for(const term of ['Lihat yang baru','Bantuan instalasi','belum ditandatangani secara digital','Terima kasih sudah mengunduh','Saat lirik kosong'])assert(html.includes(term))
+for(const lang of ['id','en']){
+ const {groups}=client(ready,true,lang)
+ for(const a of groups['.download']){
+  assert.equal(a.href,url)
+  assert(a.message.hidden)
+  a.onclick()
+  assert(!a.message.hidden)
+ }
+ for(const counter of groups['.counter']){
+  assert.equal(counter.children[0].textContent,lang==='id'?'1.003':'1,003')
+  assert(counter.textContent.endsWith(lang==='id'?'unduhan sejauh ini':'downloads so far'))
+ }
+}
+const blocked=client(ready,false).groups['.download'][0]
+blocked.onclick()
+assert(blocked.message.hidden)
+console.log('Official stable EXE, both welcome messages, installation and release links, real totals and disabled downloads passed')
