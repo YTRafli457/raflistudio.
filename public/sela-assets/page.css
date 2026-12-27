@@ -249,3 +249,60 @@ footer{flex-wrap:wrap;padding:20px 0}
  .quickLinks a{font-size:13px}
  #unduh .row{flex-direction:column;align-items:flex-start}
 }
+
+/* SELA's corner gestures double as a small, keyboard-friendly listening guide. */
+.revision{color:#ffc2e2;letter-spacing:.02em;padding:2px 9px;border-radius:7px;background:#ffabd915;border:1px solid #ffabd92b}
+.revision:hover{background:#ffc2e226}
+#whats-new h2{max-width:19ch;margin-bottom:18px;line-height:1.06}
+.r2Lead{max-width:64ch;font-size:clamp(16px,1.48vw,20px);color:#d5ccdf}
+.newMix{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(34px,6vw,88px);padding:clamp(32px,4vw,60px) 0;border-bottom:1px solid var(--line)}
+.newMix h3{margin-bottom:20px}
+.newMix strong{color:#efeaff}
+.presetGuide ol{padding:0;margin:0 0 22px;list-style:none;counter-reset:step}
+.presetGuide li{position:relative;counter-increment:step;padding:0 0 20px 44px}
+.presetGuide li:last-child{padding-bottom:0}
+.presetGuide li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:1px;font:700 17px/1.42 Space,Arial,sans-serif;color:#e8bcff}
+.presetGuide li:not(:last-child)::after{content:"";position:absolute;left:9px;top:32px;bottom:6px;width:1px;background:linear-gradient(#d2bbff66,#eebaff08)}
+.presetHelp summary{font-size:16px;padding:15px 0}
+.presetHelp p{font-size:15px;padding-bottom:15px}
+.faceGuide>p{margin-top:14px}
+.moodPreview{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;position:relative;isolation:isolate;border-radius:22px;background:radial-gradient(ellipse at 50% 15%,#49316380,transparent 72%),linear-gradient(155deg,#231c37,#141222);border:1px solid #dcc4ff2e;padding:10px 16px 20px;margin-bottom:22px}
+.faceChoice{position:absolute;opacity:0;width:1px;height:1px}
+.faceChoice+label{cursor:pointer;flex:1 0 auto;color:#c2bace;font-size:14px;line-height:1.25;text-align:center;border-radius:12px;min-height:40px;display:grid;place-items:center;padding:7px 10px}
+.faceChoice+label:hover{background:#f3e7ff12;color:#fff}
+.faceChoice:focus-visible+label{outline:2px solid #f5d1f9;outline-offset:2px}
+.faceChoice:checked+label{background:#dac5ff;color:#21132d;font-weight:bold}
+.faceStage{display:none;order:-1;flex:1 0 100%;width:100%;text-align:center}
+.faceChoice:checked+label+.faceStage{display:block}
+.faceStage p{font-size:15px;line-height:1.48;max-width:39ch;min-height:4.44em;margin:0 auto 10px;color:#ebe2fd;text-wrap:balance}
+.faceArt{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,38px);height:154px;color:#e8d8ff}
+.faceArt svg{overflow:visible;filter:drop-shadow(0 0 18px #b68cff45);flex:none}
+.faceArt::before,.faceArt::after{content:"";flex:1;height:48px;background:repeating-linear-gradient(90deg,#d8baff88 0 2px,transparent 2px 6px);clip-path:polygon(0 46%,12% 42%,17% 25%,28% 46%,36% 34%,50% 1%,62% 45%,70% 22%,82% 38%,88% 30%,100% 47%,100% 53%,88% 70%,82% 62%,70% 78%,62% 55%,50% 99%,36% 66%,28% 54%,17% 75%,12% 58%,0 54%)}
+.faceArt::after{transform:scaleX(-1)}
+@media(prefers-reduced-motion:no-preference){
+ .faceArt .palm{transform-origin:30px 14px;animation:helloHand 1.5s ease both}
+ .faceArt .cry g path{animation:dropTear .84s ease-in 2 both}
+ .faceArt .cry g path+path{animation-delay:.25s}
+ .faceArt .cheer{transform-origin:center;animation:logoHop .54s ease 3}
+ .faceArt .mouth,.faceArt .soundLines,.faceArt .snore{transform-origin:center;transform-box:fill-box;animation:call .4s ease-in-out 4}
+ .faceArt .snore{animation:nightNote 2.1s ease 2}
+}
+@keyframes helloHand{0%,50%,100%{transform:rotate(0)}15%,65%{transform:rotate(-19deg)}35%,85%{transform:rotate(18deg)}}
+@keyframes dropTear{0%{opacity:0}25%,60%{opacity:1}100%{opacity:0;transform:translateY(6px)}}
+@keyframes logoHop{50%{transform:translateY(-2px) rotate(-6deg)}}
+@keyframes call{50%{transform:scale(.8,.48)}}
+@keyframes nightNote{0%{opacity:0;transform:translate(-3px,4px) scale(.55)}35%,70%{opacity:1}100%{opacity:0;transform:translateY(-2px)}}
+@media(max-width:850px){
+ .newMix{grid-template-columns:minmax(0,1fr);gap:32px}
+ .newMix p,.newMix li{max-width:none}
+ .faceStage p{max-width:44ch}
+ .moodPreview{max-width:600px}
+}
+@media(max-width:540px){
+ .moodPreview{padding:7px 10px 14px;gap:3px}
+ .faceChoice+label{font-size:13px;padding-inline:6px}
+ .faceStage p{font-size:14px;min-height:4.5em;padding-inline:5px}
+ .presetGuide li{padding-left:35px}
+ .faceArt svg{width:74px;height:74px}
+ .faceArt{gap:19px;height:134px}
+}

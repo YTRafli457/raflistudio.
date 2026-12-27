@@ -56,10 +56,10 @@ console.log('SELA markup, admin switches, API filters, pagination, counts and er
 
 // Exercise actual client handlers with a small DOM substitute, without a browser or network.
 const code=fs.readFileSync('public/sela-player.js','utf8')
-function client(snapshot,enabled=true,stored='en',reduced=false){
+function client(snapshot,enabled=true,stored='en',reduced=false,stable=''){
  const el=()=>({textContent:'',hidden:false,dataset:{},style:{setProperty(k,v){this[k]=v}},classList:{toggle(k,v){this[k]=v}},children:[],get childElementCount(){return this.children.length},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items;this.textContent=items.map(x=>x.textContent).join('')}})
  const nodes=Object.fromEntries(ids.map(id=>[id,el()]))
- nodes.unduh.dataset={enabled:String(enabled),label:''}
+ nodes.unduh.dataset={enabled:String(enabled),label:'',stable}
  nodes.lineNo.previousElementSibling=el()
  const groups={'.counter':[el(),el()],'.download':[el(),el()],'.rail i':[el()],'.screens':[el()],'.screens b':[el(),el(),el()],'[data-mode]':[...html.matchAll(/data-mode="([^"]+)">([^<]+)/g)].map(([,mode,name])=>({...el(),dataset:{mode},textContent:name}))}
  for(const download of groups['.download']){
@@ -116,7 +116,7 @@ for(const language of ['en','id']){
  assert(site.nodes.version.textContent.includes(r3Tag))
 }
 assert(html.includes('SELA Lyrics otomatis mencari lirik di LRCLIB.'))
-assert(html.includes('/blob/v1.0.0/SIGNING.md'))
+assert(html.includes('/blob/v1.0.0-r2/SIGNING.md'))
 console.log('Both download buttons, language variants, checksum exclusion and R3 release summary OK')
 
 const beta=release('v0.5.3-beta','2026-12-26T15:30:00Z','exe',2)
@@ -137,9 +137,9 @@ const ready=(await query([latest,beta,official])).value
 assert.equal(ready.tag,'v1.0.0')
 assert.equal(ready.count,1003)
 assert.equal(ready.history[0].notes,'Welcome to SELA Lyrics!')
-assert.equal((html.match(/href="#whats-new"/g)||[]).length,2)
+assert.equal((html.match(/href="#whats-new"/g)||[]).length,3)
 assert.equal((html.match(/href="#pasang"/g)||[]).length,4)
-assert.equal(html.split('href="'+url+'"').length,3)
+assert(!html.includes(url))
 assert(!custom.includes(url))
 assert(!/SELA Preview|0\.5\.3 Beta|PREVIEW/.test(html))
 for(const term of ['Lihat yang baru','Bantuan instalasi','belum ditandatangani secara digital','Terima kasih sudah mengunduh','Saat lirik kosong'])assert(html.includes(term))
@@ -161,3 +161,29 @@ const blocked=client(ready,false).groups['.download'][0]
 blocked.onclick()
 assert(blocked.message.hidden)
 console.log('Official stable EXE, both welcome messages, installation and release links, real totals and disabled downloads passed')
+
+const rev=release('v1.0.0-r2','2026-12-27T13:00:00Z','exe',9)
+const revFile='SELA-Lyrics-1.0.0-r2-x64-Setup.exe'
+const revURL=base+rev.tag_name+'/'+revFile
+Object.assign(rev.assets[0],{name:revFile,browser_download_url:revURL})
+const revised=(await query([official,rev,beta])).value
+assert.equal(revised.count,1011)
+assert.equal(revised.tag,'v1.0.0-r2')
+assert.equal(revised.exe,revURL)
+assert.equal(html.split('href="'+revURL+'"').length,3)
+assert(!custom.includes(revURL))
+for(const lang of ['id','en']){
+ for(const record of [revised,ready]){
+  const {groups,nodes}=client(record,true,lang,false,revURL)
+  assert(groups['.download'].every(a=>a.href===revURL))
+  assert(nodes.version.textContent.includes('1.0.0 R2'))
+  assert(!nodes.version.textContent.includes('false'))
+ }
+}
+assert.equal((html.match(/name="sela-face"/g)||[]).length,5)
+for(let i=0;i<5;i++){
+ assert(html.includes('for="face-'+i+'"'))
+ assert(ids.includes('face-note-'+i))
+}
+for(const t of ['22.00–04.59','10 pm to 5 am','Suasana logo','Logo mood','Ekspor sekarang','Export current','Impor JSON','Import JSON','Galau','Gembira','Teriak','Tidur','Hai','Pembaruan','1.0.0 (R2)'])assert(html.includes(t),t)
+console.log('Verified both R2 links with stale and current API results, preset instructions and all five expressions')
