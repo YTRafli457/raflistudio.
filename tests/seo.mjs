@@ -26,6 +26,8 @@ const get=async(path,status=200)=>{
  return {text,headers:res.headers}
 }
 try{
+ assert.equal(base,'https://rafli.studio')
+ assert.equal(root,'https://rafli.studio/sela')
  const title='SELA Lyrics – Desktop Lyrics Visualizer for Windows'
  const {text:html,headers}=await get('/sela')
  assert(!headers.has('x-robots-tag'))

@@ -205,7 +205,7 @@ async function versions(){
 }
 function seo(){
  return `<div class="pane"><h3>Google</h3>${text('meta','Judul beranda')}${text('description','Deskripsi','textarea')}${check('noIndex','Minta mesin pencari agar tidak mengindeks situs')}
- <div class="pane"><small>raflistudio.vercel.app</small><h3 id="seoTitle"></h3><p id="seoText"></p></div></div>
+ <div class="pane"><small>rafli.studio</small><h3 id="seoTitle"></h3><p id="seoText"></p></div></div>
  <div class="pane"><h3>Media sosial</h3>${text('socialTitle','Judul saat dibagikan','text',false,'maxlength="110"')}${text('socialDesc','Deskripsi saat dibagikan','textarea',false,'maxlength="250"')}${fileBox('og','Gambar Open Graph')}
  <div class="pane"><b id="ogTitle"></b><p id="ogText"></p></div></div>
  <p>Pratinjau bersifat perkiraan. Judul dan deskripsi per karya dapat diatur di Edit karya.</p>`
