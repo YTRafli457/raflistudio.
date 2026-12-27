@@ -121,7 +121,7 @@
  }
  function play(){
   scene.classList.toggle('stopped',paused)
-  toggle.textContent=paused?'▶':'Ⅱ'
+  toggle.dataset.paused=String(paused)
   toggle.setAttribute('aria-label',paused?t('Play demo','Putar demo'):t('Pause demo','Jeda demo'))
  }
  for(const b of modes)b.onclick=()=>{selected=b.dataset.mode;step=0;draw()}
@@ -141,12 +141,27 @@
  }
  by('split').onclick=()=>{split=true;display()}
  by('normal').onclick=()=>{split=false;display()}
+ // The reference vocal stays put. A positive offset advances the lyric.
+ const cue=by('cue'),reset=by('cueReset')
+ function showTiming(){
+  const ticks=Number(cue.value)
+  const amount=(Math.abs(ticks)/10).toFixed(1).replace('.',t('.',','))
+  const label=ticks===0?t('On time','Tepat waktu'):
+   ticks>0?t(amount+' s earlier',amount+' dtk lebih awal'):t(amount+' s later',amount+' dtk lebih lambat')
+  by('cueValue').textContent=label
+  cue.setAttribute('aria-valuetext',label)
+  by('tour-sync').style.setProperty('--cue',(50-ticks*2.1)+'%')
+  reset.disabled=ticks===0
+ }
+ cue.oninput=showTiming
+ reset.onclick=()=>{cue.value='0';showTiming();cue.focus()}
+ by('cueTools').hidden=false
  function translate(){
   document.documentElement.lang=lang
   by('lang').textContent=t('ID','EN')
   by('lang').title=t('Bahasa Indonesia','English')
   document.title='SELA Lyrics – Desktop Lyrics Visualizer for Windows'
-  releases();display();draw();play()
+  releases();display();draw();play();showTiming()
  }
  by('lang').onclick=()=>{
   lang=t('id','en')

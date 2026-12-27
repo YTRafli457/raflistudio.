@@ -60,6 +60,8 @@ function client(snapshot,enabled=true,stored='en',reduced=false,stable=''){
  const el=()=>({textContent:'',hidden:false,dataset:{},style:{setProperty(k,v){this[k]=v}},classList:{toggle(k,v){this[k]=v}},children:[],get childElementCount(){return this.children.length},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items;this.textContent=items.map(x=>x.textContent).join('')}})
  const nodes=Object.fromEntries(ids.map(id=>[id,el()]))
  nodes.unduh.dataset={enabled:String(enabled),label:'',stable}
+ nodes.cue.value='0'
+ nodes.cue.focus=()=>{nodes.cue.focused=true}
  nodes.lineNo.previousElementSibling=el()
  const groups={'.counter':[el(),el()],'.download':[el(),el()],'.rail i':[el()],'.screens':[el()],'.screens b':[el(),el(),el()],'[data-mode]':[...html.matchAll(/data-mode="([^"]+)">([^<]+)/g)].map(([,mode,name])=>({...el(),dataset:{mode},textContent:name}))}
  for(const download of groups['.download']){
@@ -97,7 +99,7 @@ for(let j=0;j<20;j++)timer()
 assert.equal(nodes.lineNo.textContent,previous)
 assert.equal(client(value,false).groups['.download'][1].href,undefined)
 assert.equal(client({...value,exe:'https://example.org/SELA.exe'}).groups['.download'][0].href,undefined)
-assert.equal(client(value,true,'id',true).nodes.toggle.textContent,'▶')
+assert.equal(client(value,true,'id',true).nodes.toggle.dataset.paused,'true')
 console.log('SELA client logic passed for 7 modes, pause, language, split, normal, reduced motion and links')
 
 const r3Tag='v0.5.1-beta'
@@ -189,8 +191,31 @@ for(let i=0;i<5;i++){
  assert(html.includes('for="face-'+i+'"'))
  assert(ids.includes('face-note-'+i))
 }
-for(const t of ['22.00–04.59','10 pm to 5 am','Suasana logo','Logo mood','Ekspor sekarang','Export current','Impor JSON','Import JSON','Galau','Gembira','Teriak','Tidur','Hai','Pembaruan','1.0.1'])assert(html.includes(t),t)
-console.log('Verified both 1.0.1 links with stale and current API results, preset instructions and all five expressions')
+for(const t of ['22.00–04.59','10 pm to 5 am','Suasana logo','Logo mood','FITUR UNGGULAN','Vocal Echo','Smart Mix','Hanya visualizer','Pemutar & poster','Galau','Gembira','Teriak','Tidur','Hai','Pembaruan','1.0.1'])assert(html.includes(t),t)
+console.log('Verified both 1.0.1 links with stale and current API results and all five expressions')
+assert(!/presetGuide|presetHelp|Export a preset|Cara ekspor preset|Ekspor sekarang|Export current|Impor JSON|Import JSON|1\.0\.2|SELA Capture|Watermark|Ⅱ/.test(html))
+assert.equal((html.match(/name="feature"/g)||[]).length,6)
+for(const key of ['sync','type','theme','mix','audio','player']){
+ assert(ids.includes('show-'+key)&&ids.includes('tour-'+key)&&ids.includes('title-'+key))
+ assert(html.includes('for="show-'+key+'"'))
+ const copy=html.split('id="tour-'+key+'"')[1].split('class="tourCopy">')[1].split('</div>')[0]
+ for(const lang of ['en','id'])assert.equal(copy.split('lang="'+lang+'"').length-1,4)
+}
+const clock=client(ready,true,'id',true).nodes
+assert.equal(clock.cueValue.textContent,'Tepat waktu')
+for(let i=-20;i<=20;i++){
+ clock.cue.value=String(i);clock.cue.oninput()
+ assert.equal(clock['tour-sync'].style['--cue'],(50-2.1*i)+'%')
+ assert.equal(clock.cue['aria-valuetext'],clock.cueValue.textContent)
+ assert.equal(clock.cueReset.disabled,i===0)
+ if(i)assert(clock.cueValue.textContent.endsWith(i>0?'lebih awal':'lebih lambat'))
+}
+clock.lang.onclick()
+assert.equal(clock.cueValue.textContent,'2.0 s earlier')
+clock.cueReset.onclick()
+assert.equal(clock.cueValue.textContent,'On time')
+assert(clock.cue.focused)
+console.log('Feature tour, 41 positions, bilingual timing, no preset tutorial or unreleased features')
 const oldNote={selaNote:'Download di Github jika file diatas eror.'}
 assert(selaPage(oldNote,escape).includes('Jika unduhan gagal, coba lewat GitHub Releases.'))
 assert(!selaPage({...oldNote,selaDownloads:false},escape).includes('Jika unduhan gagal'))

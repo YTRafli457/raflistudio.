@@ -41,6 +41,8 @@ try{
  for(const type of ['Organization','WebSite','SoftwareApplication','BreadcrumbList','WebPage'])assert(ld.some(x=>x['@type']===type))
  assert.equal(ld.find(x=>x['@type']==='SoftwareApplication').name,'SELA Lyrics')
  assert.equal(ld.find(x=>x['@type']==='SoftwareApplication').softwareVersion,'1.0.1')
+ const features=ld.find(x=>x['@type']==='SoftwareApplication').featureList
+ for(const label of ['Synced lyrics','Vocal Echo','Smart Mix','Visualizer','Multiple displays'])assert(features.includes(label))
  assert(!/ratingValue|aggregateRating|reviewCount|userInteractionCount/.test(html))
  assert(!selaHead({selaDownloads:false}).includes('downloadUrl'))
  for(const [,src] of html.matchAll(/(?:src|href)="(\/[^"]+)"/g))assert(existsSync('public'+src.split('?')[0]),src)
