@@ -187,3 +187,7 @@ for(let i=0;i<5;i++){
 }
 for(const t of ['22.00–04.59','10 pm to 5 am','Suasana logo','Logo mood','Ekspor sekarang','Export current','Impor JSON','Import JSON','Galau','Gembira','Teriak','Tidur','Hai','Pembaruan','1.0.0 (R2)'])assert(html.includes(t),t)
 console.log('Verified both R2 links with stale and current API results, preset instructions and all five expressions')
+const oldNote={selaNote:'Download di Github jika file diatas eror.'}
+assert(selaPage(oldNote,escape).includes('Jika unduhan gagal, coba lewat GitHub Releases.'))
+assert(!selaPage({...oldNote,selaDownloads:false},escape).includes('Jika unduhan gagal'))
+assert(selaPage({selaNote:'<catatan>'},escape).includes('&lt;catatan&gt;'))

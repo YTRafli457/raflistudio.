@@ -212,10 +212,10 @@ footer{flex-wrap:wrap;padding:20px 0}
 #unduh .row{justify-content:flex-start;gap:8px 20px;margin-top:24px}
 .downloadInfo{max-width:100%;width:fit-content;margin:13px 0 0;text-align:left}
 .quickLinks{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:0 clamp(16px,2vw,30px)}
-.quickLinks a{display:inline-flex;align-items:center;gap:6px;min-height:38px;color:#91beff;font-size:clamp(15px,1.26vw,18px);font-weight:700}
-.quickLinks [aria-hidden]{font:700 1.37em/1 Arial,sans-serif;transition:transform .2s}
+.quickLinks a{display:inline-flex;align-items:center;gap:6px;min-height:38px;color:#d6c2ff;font-size:clamp(15px,1.15vw,17px);font-weight:700}
+.quickLinks .logo{flex-shrink:0;color:#f2b4d8;transition:transform .2s}
 .quickLinks a:hover,.signature a:hover,.releaseLink:hover,.thanks a:hover{color:#e4eeff;text-decoration:underline;text-underline-offset:.2em}
-.quickLinks a:hover [aria-hidden]{transform:translateX(2px)}
+.quickLinks a:hover .logo{transform:scale(1.12)}
 .downloadInfo .counter{margin-top:4px;font-size:15px;line-height:1.6}
 .counter strong{color:white;font-weight:700}
 .signature{margin:9px 0 0;font-size:12.5px;line-height:1.5;text-wrap:balance}
