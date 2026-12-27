@@ -52,6 +52,12 @@
   "redirects": [
     {
       "source": "/:path*",
+      "has": [{"type":"host","value":"raflistudio.vercel.app"}],
+      "destination": "https://rafli.studio/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
       "has": [
         {
           "type": "host",
