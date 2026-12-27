@@ -116,7 +116,14 @@ figcaption{font-size:15px;color:#e2dfee;margin:10px 0 15px}
 #displays p{margin-top:16px}
 #layoutInfo{color:white}
 #download>.row{margin:25px 0 10px}
-#download{background:radial-gradient(ellipse 52% 38% at 20% 20%,#734bc432,transparent)}
+#download{position:relative;isolation:isolate}
+/* Let the glow extend into the gutter and fade before every edge of its layer. */
+#download::before{
+ --radius:clamp(52%,340px,75%);
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ top:0;left:calc(20% - var(--radius));width:calc(2 * var(--radius));height:clamp(560px,55vw,720px);
+ background:radial-gradient(ellipse closest-side,#734bc432,#734bc424 32%,#734bc406 78%,#734bc400 98%);
+}
 #history{margin:20px 0}
 #history p{font-size:14px;white-space:pre-line;overflow-wrap:anywhere;margin:8px 0 20px}
 ol{padding-left:23px;margin-bottom:0}
