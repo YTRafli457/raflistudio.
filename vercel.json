@@ -52,14 +52,20 @@
   "redirects": [
     {
       "source": "/:path*",
+      "has": [{"type":"host","value":"raflistudio.vercel.app"}],
+      "destination": "https://rafli.studio/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
       "has": [
         {
           "type": "host",
           "value": "rafli-glow.vercel.app"
         }
       ],
-      "destination": "https://raflistudio.vercel.app/:path*",
-      "permanent": false
+      "destination": "https://rafli.studio/:path*",
+      "permanent": true
     }
   ],
   "rewrites": [
