@@ -202,7 +202,10 @@ footer{flex-wrap:wrap;padding:20px 0}
 
 /* Windows release and download help */
 #unduh{width:fit-content;max-width:100%}
-#unduh .row{justify-content:center;gap:8px 20px;margin-top:24px}
+#unduh .row{justify-content:flex-start;gap:8px 20px;margin-top:24px}
+#unduh .downloadInfo{margin-inline:0;text-align:left}
+#unduh .quickLinks{justify-content:flex-start}
+#unduh .signature,#unduh .thanks{margin-inline:0}
 .downloadInfo{max-width:100%;width:fit-content;margin:13px auto 0;text-align:center}
 .quickLinks{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 clamp(16px,2vw,30px)}
 .quickLinks a{display:inline-flex;align-items:center;gap:6px;min-height:38px;color:#91beff;font-size:clamp(15px,1.26vw,18px);font-weight:700}
@@ -211,6 +214,10 @@ footer{flex-wrap:wrap;padding:20px 0}
 .quickLinks a:hover [aria-hidden]{transform:translateX(2px)}
 .downloadInfo .counter{margin-top:4px;font-size:15px;line-height:1.6}
 .counter strong{color:white;font-weight:700}
+.counter a{color:#a3c7ff;padding:3px 5px 3px 1px;font-weight:700}
+#count-note{display:block;max-width:64ch;text-align:center;margin:8px auto 0;text-wrap:balance;font-size:12px}
+#count-note:target{color:white}
+#download:has(.counter:empty) #count-note{display:none}
 .signature{margin:9px auto 0;font-size:12.5px;line-height:1.5;text-wrap:balance}
 .signature a,.thanks a,.releaseLink{display:inline-block;color:#a3c7ff;font-weight:bold}
 .thanks{margin:14px auto 0;padding:14px 17px;max-width:43ch;text-align:left;border-left:3px solid #a6e8c9;background:#a6e8c90d;border-radius:0 12px 12px 0;font-size:14px}
@@ -241,5 +248,5 @@ footer{flex-wrap:wrap;padding:20px 0}
 @media(max-width:390px){
  .quickLinks{gap:0 12px}
  .quickLinks a{font-size:13px}
- #unduh .row{flex-direction:column}
+ #unduh .row{flex-direction:column;align-items:flex-start}
 }

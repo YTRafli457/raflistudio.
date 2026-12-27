@@ -15,6 +15,10 @@ assert(html.includes('Dukung via Trakteer'))
 assert(html.includes('Support on Trakteer'))
 assert.equal((html.match(/src="\/sela-assets\/display-/g)||[]).length,3)
 assert.equal((html.match(/<details>/g)||[]).length,13)
+const legacy=selaPage({selaLabel:'Download versi Beta • Windows 11'},escape)
+assert.equal(legacy,html)
+const branded=selaPage({selaLabel:'Unduh & pasang'},escape)
+assert.equal(branded.split('Unduh &amp; pasang').length-1,3)
 const custom=selaPage({selaDownloads:false,selaStats:false,selaLabel:'" <script> ',selaTitle:'<h1>',selaNote:'<img>'},escape)
 assert(!custom.includes('<script>')&&!custom.includes('<h1><h1>')&&!custom.includes('<img>'))
 assert(custom.includes('data-enabled="false"'))
@@ -70,11 +74,11 @@ function client(snapshot,enabled=true,stored='en',reduced=false){
 }
 const {nodes,groups,document,timer,localStorage}=client(value)
 assert.equal(groups['.download'][0].href,value.exe)
-assert(groups['.counter'][1].textContent.includes('12 downloads so far'))
+assert(groups['.counter'][1].textContent.includes('Downloaded by 12 people*'))
 nodes.lang.onclick()
 assert.equal(document.documentElement.lang,'id')
 assert.equal(localStorage.getItem(),'id')
-assert(groups['.counter'][0].textContent.includes('12 unduhan sejauh ini'))
+assert(groups['.counter'][0].textContent.includes('Telah diunduh oleh 12 orang*'))
 nodes.normal.onclick()
 assert(groups['.screens b'].every(el=>el.textContent==='Irama milik kita.'))
 nodes.split.onclick()
@@ -147,8 +151,10 @@ for(const lang of ['id','en']){
   assert(!a.message.hidden)
  }
  for(const counter of groups['.counter']){
-  assert.equal(counter.children[0].textContent,lang==='id'?'1.003':'1,003')
-  assert(counter.textContent.endsWith(lang==='id'?'unduhan sejauh ini':'downloads so far'))
+  assert.equal(counter.children[1].textContent,lang==='id'?'1.003':'1,003')
+  assert.equal(counter.textContent,lang==='id'?'Telah diunduh oleh 1.003 orang*':'Downloaded by 1,003 people*')
+  assert.equal(counter.children[3].href,'#count-note')
+  assert(ids.includes('count-note'))
  }
 }
 const blocked=client(ready,false).groups['.download'][0]

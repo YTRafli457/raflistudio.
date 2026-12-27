@@ -43,13 +43,18 @@
     counter.textContent=failure?t('Count temporarily unavailable','Jumlah unduhan belum tersedia'):''
     continue
    }
-   const amount=document.createElement('strong'),copy=document.createElement('span')
+   const lead=document.createElement('span'),amount=document.createElement('strong')
+   const unit=document.createElement('span'),note=document.createElement('a'),status=document.createElement('span')
+   lead.textContent=t('Downloaded by ','Telah diunduh oleh ')
    amount.textContent=new Intl.NumberFormat(lang==='id'?'id-ID':'en').format(number)
-   copy.textContent=' '+t('downloads so far','unduhan sejauh ini')+
-     (snap?.asOf?' · '+t('Snapshot','Cuplikan')+' '+date(snap.asOf):'')+
+   unit.textContent=t(number===1?' person':' people',' orang')
+   note.href='#count-note'
+   note.textContent='*'
+   note.setAttribute('aria-label',t('How downloads are counted','Cara menghitung unduhan'))
+   status.textContent=(snap?.asOf?' · '+t('Snapshot','Cuplikan')+' '+date(snap.asOf):'')+
      (failure?' · '+t('last known','data terakhir'):'')
-   counter.title=t('Windows installer downloads across public versions on GitHub','Total unduhan installer Windows dari semua versi publik di GitHub')
-   counter.replaceChildren(amount,copy)
+   counter.title=t('GitHub counts installer downloads. Repeat downloads are included.','GitHub menghitung unduhan installer, termasuk unduhan berulang.')
+   counter.replaceChildren(lead,amount,unit,note,status)
   }
   const history=by('history')
   history.replaceChildren()
