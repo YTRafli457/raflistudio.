@@ -189,6 +189,18 @@ footer{flex-wrap:wrap;padding:20px 0}
 #scene[data-style=pulse] #words{position:absolute;top:59%;transform:none}
 
 /* Windows release and download help */
+.downloadOptions{display:flex;flex-wrap:wrap;gap:10px;width:min(100%,510px);min-width:0}
+.downloadOptions>:is(a,button){display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:56px;min-width:0;padding:8px 14px;border-radius:100px;font-size:14px;line-height:1.35;text-align:center;overflow-wrap:anywhere}
+.downloadOptions .download{flex:1 1 210px}
+.downloadOptions .store{flex:1 1 270px}
+.store svg{flex:none}
+.store:disabled,.store:disabled:hover{cursor:not-allowed;background:#c8b3ff0c;border:1px solid #c8b3ff38;color:#d6cfe4}
+.store small{display:block;color:var(--purple);font-size:12px;margin-top:1px}
+.store small::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:0 6px 2px 0}
+.downloadOptions .secondary{border:1px solid #c8b3ff70;color:#e6d9ff}
+.downloadOptions .secondary:hover{color:white;background:#c8b3ff1a}
+@media(max-width:560px){.downloadOptions>:is(.download,.store){flex-basis:100%}}
+
 #unduh{width:fit-content;max-width:100%}
 #unduh .row{justify-content:flex-start;gap:8px 20px;margin-top:24px}
 .downloadInfo{max-width:100%;width:fit-content;margin:13px 0 0;text-align:left}

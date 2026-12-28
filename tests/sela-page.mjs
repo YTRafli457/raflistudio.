@@ -220,3 +220,35 @@ const oldNote={selaNote:'Download di Github jika file diatas eror.'}
 assert(selaPage(oldNote,escape).includes('Jika unduhan gagal, coba lewat GitHub Releases.'))
 assert(!selaPage({...oldNote,selaDownloads:false},escape).includes('Jika unduhan gagal'))
 assert(selaPage({selaNote:'<catatan>'},escape).includes('&lt;catatan&gt;'))
+
+// Store availability is independent of GitHub release updates. Check both placements.
+const product='https://apps.microsoft.com/detail/9NPMQRCMTDKJ'
+for(const published of [false,true]){
+ const page=selaPage({},escape,published)
+ const buttons=[...page.matchAll(/<div class="downloadOptions">(.+?)<\/div>/g)].map(m=>m[1])
+ assert.equal(buttons.length,2)
+ for(const pair of buttons){
+  assert(pair.includes('lang="en">Get it from Microsoft Store</span>'))
+  assert(pair.includes('lang="id">Dapatkan dari Microsoft Store</span>'))
+  assert(pair.includes('href="'+revURL+'"'))
+  if(published){
+   assert(pair.startsWith('<a class="primary store" href="'+product+'"'))
+   assert(pair.includes('class="secondary download"'))
+   assert(!/disabled|Coming Soon|Segera Hadir/.test(pair))
+  }else{
+   assert(pair.startsWith('<a class="primary download"'))
+   assert(pair.includes('<button class="store" type="button" disabled>'))
+   assert(pair.includes('lang="en">Coming Soon</span><span lang="id">Segera Hadir</span>'))
+   assert(!page.includes(product))
+  }
+ }
+ assert.equal(page.includes('"downloadUrl":"'+product+'"'),published)
+ const paused=selaPage({selaDownloads:false},escape,published)
+ assert(!paused.includes(product)&&!paused.includes(revURL)&&!paused.includes('downloadOptions'))
+}
+const links=client(revised,true,'en',false,revURL)
+for(const label of ['Download EXE · GitHub ↓','Unduh EXE · GitHub ↓']){
+ assert(links.groups['.download'].every(a=>a.textContent===label&&a.href===revURL))
+ links.nodes.lang.onclick()
+}
+console.log('Microsoft Store pending/live, primary action, bilingual EXE fallback and pause passed')

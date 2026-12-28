@@ -21,7 +21,7 @@
   const pinned=safe(form.stable)&&(!data||/^v?(?:0\.|1\.0\.0(?:$|-))/.test(data.tag))
   const url=pinned?form.stable:data?.exe
   const enabled=allowed&&safe(url)
-  const label=enabled?(form.label||t('Download for Windows','Unduh untuk Windows'))+' ↓':
+  const label=enabled?(form.label||t('Download EXE · GitHub','Unduh EXE · GitHub'))+' ↓':
    !allowed?t('Downloads paused','Unduhan dijeda'):failure?t('Release unavailable','Rilis tidak terjangkau'):
    !data?t('Checking releases…','Memeriksa rilis…'):t('No installer yet','Installer belum tersedia')
   for(const el of all('.download')){
