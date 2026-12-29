@@ -77,11 +77,11 @@ function client(snapshot,enabled=true,stored='en',reduced=false,stable=''){
 }
 const {nodes,groups,document,timer,localStorage}=client(value)
 assert.equal(groups['.download'][0].href,value.exe)
-assert(groups['.counter'][1].textContent.includes('Downloaded by 12 people'))
+assert(groups['.counter'][1].textContent.includes('12 GitHub downloads'))
 nodes.lang.onclick()
 assert.equal(document.documentElement.lang,'id')
 assert.equal(localStorage.getItem(),'id')
-assert(groups['.counter'][0].textContent.includes('Telah diunduh oleh 12 orang'))
+assert(groups['.counter'][0].textContent.includes('12 unduhan GitHub'))
 nodes.normal.onclick()
 assert(groups['.screens b'].every(el=>el.textContent==='Irama milik kita.'))
 nodes.split.onclick()
@@ -155,7 +155,7 @@ for(const lang of ['id','en']){
  }
  for(const counter of groups['.counter']){
   assert.equal(counter.children[1].textContent,lang==='id'?'1.003':'1,003')
-  assert.equal(counter.textContent,lang==='id'?'Telah diunduh oleh 1.003 orang':'Downloaded by 1,003 people')
+  assert.equal(counter.textContent,lang==='id'?'1.003 unduhan GitHub':'1,003 GitHub downloads')
   assert(!counter.children.some(child=>child.href))
  }
 }
@@ -252,3 +252,8 @@ for(const label of ['Download EXE · GitHub ↓','Unduh EXE · GitHub ↓']){
  links.nodes.lang.onclick()
 }
 console.log('Microsoft Store pending/live, primary action, bilingual EXE fallback and pause passed')
+
+for(const lang of ['id','en']){
+ const result=client({...value,storeInstalls:5},true,lang)
+ for(const counter of result.groups['.counter'])assert.equal(counter.textContent,lang==='id'?'17 unduhan & instalasi':'17 downloads & installs')
+}

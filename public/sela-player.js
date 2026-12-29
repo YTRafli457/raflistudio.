@@ -38,19 +38,20 @@
   by('version').textContent=enabled?[pinned||data.tag==='v1.0.1'?'1.0.1':data.tag,'Windows x64',!pinned&&date(data?.date),!pinned&&data?.size?(data.size/1048576).toFixed(1)+' MiB':''].filter(Boolean).join('   ·   '):label
   for(const counter of all('.counter')){
    if(counter.hidden)continue
-   const number=data?.count
+   const combined=Number.isSafeInteger(data?.storeInstalls)&&data.storeInstalls>=0
+   const number=Number.isSafeInteger(data?.count)&&data.count>=0?data.count+(combined?data.storeInstalls:0):null
    if(!Number.isSafeInteger(number)||number<0){
     counter.textContent=failure?t('Count temporarily unavailable','Jumlah unduhan belum tersedia'):''
     continue
    }
    const lead=document.createElement('span'),amount=document.createElement('strong')
    const unit=document.createElement('span'),status=document.createElement('span')
-   lead.textContent=t('Downloaded by ','Telah diunduh oleh ')
+   lead.textContent=''
    amount.textContent=new Intl.NumberFormat(lang==='id'?'id-ID':'en').format(number)
-   unit.textContent=t(number===1?' person':' people',' orang')
+   unit.textContent=combined?t(' downloads & installs',' unduhan & instalasi'):t(number===1?' GitHub download':' GitHub downloads',' unduhan GitHub')
    status.textContent=(snap?.asOf?' · '+t('Snapshot','Cuplikan')+' '+date(snap.asOf):'')+
      (failure?' · '+t('last known','data terakhir'):'')
-   counter.title=t('Windows installer downloads on GitHub','Total unduhan installer Windows di GitHub')
+   counter.title=combined?t('GitHub installer downloads + successful Microsoft Store installs','Unduhan installer GitHub + instalasi berhasil dari Microsoft Store'):t('Windows installer downloads on GitHub','Total unduhan installer Windows di GitHub')
    counter.replaceChildren(lead,amount,unit,status)
   }
   const history=by('history')
