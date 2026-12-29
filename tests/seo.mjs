@@ -55,11 +55,21 @@ try{
   assert(text.includes('rel="canonical" href="'+base+path+'"'),path)
   assert(text.includes('<h1'),path)
  }
- assert((await get('/')).text.includes('href="/sela"'))
+ const {text:home}=await get('/')
+ assert(home.includes('href="/sela"'))
+ assert.equal(home.split('href="/sela#download"').length,2)
+ assert(home.includes('Download SELA')&&home.includes('Spotify atau file lokal'))
+ assert(html.includes('id="download"'))
+ assert(!(await get('/about')).text.includes('href="/sela#download"'))
+ state.selaDownloads=false
+ const {text:paused}=await get('/')
+ assert(!paused.includes('href="/sela#download"')&&paused.includes('Lihat SELA'))
+ state.selaDownloads=true
  state.cardLive=true
  assert((await get('/sitemap.xml')).text.includes(base+'/card'))
  await get('/card')
  state.selaLive=false
+ assert(!(await get('/')).text.includes('selaPromo'))
  await get('/sela',404)
  assert(!(await get('/sitemap.xml')).text.includes(root))
  state.selaLive=true;state.noIndex=true

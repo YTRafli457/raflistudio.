@@ -141,13 +141,25 @@ function focusSwitch(d){
  }).join('')}</select></label>`
 }
 
+function selaPromo(d){
+ if(d.selaLive===false)return '';
+ const paused=d.selaDownloads===false;
+ return `<section class="selaPromo" aria-labelledby="sela-title">
+ <h2 id="sela-title"><img src="/sela-assets/mark.svg" width="32" height="32" alt="">SELA Lyrics</h2>
+ <p data-en="A free Windows app that displays lyrics in sync with music from Spotify or local files.">Aplikasi Windows gratis untuk melihat lirik yang sinkron dengan lagu dari Spotify atau file lokal.</p>
+ ${paused?'<a href="/sela"><span data-en="Explore SELA">Lihat SELA</span> →</a>':
+ '<a href="/sela#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download SELA</a>'}
+ </section>`
+}
+
 function home(d){
  const has=d.objects.length,selected=d.works.filter(w=>w.featured);
  const parts=d.title.split(' '),last=parts.length>1?parts.pop():'',first=parts.shift();
  const hero=`${d.banner?`<div class="wrap"><img class="studioBanner" src="${e(d.banner)}" alt="" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:22px"></div>`:''}<div class="scene"><section class="hero wrap ${has?'':'solo'}">
  <div class="words">${d.tagline?`<div class="eyebrow"><svg class="signal" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M1.2 9V15M6.6 5V19M12 1V23M17.4 5.5V18.5M22.8 9V15"/></svg>${e(d.tagline)}</div>`:''}
  <h1><span>${e(first)}</span>${last?`<span>${e(parts.join(' '))} <em>${e(last)}</em></span>`:''}</h1>
- <p id="bio" data-en="${e(d.bioEn)}">${e(d.bio)}</p>${statusBadge(d)}${focusSwitch(d)}<div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div>${cv(d)}</div>
+ <p id="bio" data-en="${e(d.bioEn)}">${e(d.bio)}</p>${statusBadge(d)}${focusSwitch(d)}<div class="actions"><a class="btn" href="/works">Lihat karya <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>${contact(d)?'<a href="#kontak" id="second">Hubungi aku <span>→</span></a>':'<a href="/about">About Me →</a>'}</div>${cv(d)}
+ ${selaPromo(d)}</div>
  ${has?`<div class="stage" aria-label="Objek kreatif"><div class="aura"></div><div class="board">${d.objects.map(object).join('')}</div>
  <div class="art-controls"><button id="motion" aria-label="Jeda animasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button><button id="shape" title="Ganti fokus visual"><span id="shapeName">${e(d.objects[0].label)}</span><span class="next">→</span></button></div></div>`:''}</section></div>`;
  const blocks={hero,...business(d),...bottom(d),demo:d.demos.length?`<div class="wrap">${demo(d)}</div>`:'',
