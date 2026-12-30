@@ -16,7 +16,7 @@ try{
   const {origin,pathname}=new URL(r.request().url())
   if(origin!=='https://rafli.test')return r.abort()
   if(pathname==='/sela')return r.fulfill({contentType:'text/html; charset=utf-8',body:selaPage({},String)})
-  if(pathname==='/sela/releases')return r.fulfill({json:{tag:'v1.0.1',exe:windows.replaceAll(version,'1.0.1'),count:23,history:[]}})
+  if(pathname==='/sela/releases')return r.fulfill({json:{public:true,tag:'v1.0.1',exe:windows.replaceAll(version,'1.0.1'),count:23,history:[]}})
   if(!/^\/(sela-assets\/)?[\w.-]+$/.test(pathname))return r.abort()
   return r.fulfill({path:resolve('public',pathname.slice(1))})
  })
@@ -27,6 +27,7 @@ try{
   for(const lang of ['en','id']){
    if(await page.getAttribute('html','lang')!==lang)await page.click('#lang')
    assert.equal(await page.getAttribute('html','lang'),lang)
+   assert((await page.textContent('#count')).includes('23'))
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow at '+width+' '+lang)
    assert.deepEqual(await page.locator('a.download').evaluateAll(a=>a.map(e=>e.href)),[windows,windows])
    assert.deepEqual(await page.locator('.androidFiles a').evaluateAll(a=>a.map(e=>e.href)),[android('Player'),android('Android')])
