@@ -1,7 +1,7 @@
 name: SELA download page
 on:
   push:
-    branches: ['dev/sela-1.1.0']
+    branches: ['dev/sela-1.0.2']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Verify the YouTube Music extension accepted by SELA Player
+        run: |
+          set -euo pipefail
+          url=$(node --input-type=module -e "import {youtubeMusic} from './lib/sela-release.js';console.log(youtubeMusic)")
+          [[ "$url" == https://github.com/Abhishek890/Eco-Youtube_Music/releases/download/* ]]
+          hash=$(node --input-type=module -e "import {youtubeHash} from './lib/sela-release.js';console.log(youtubeHash)")
+          tmp="$RUNNER_TEMP/Youtube_music.eapk"
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --max-time 60 --max-filesize 20971520 "$url" -o "$tmp"
+          printf '%s  %s\n' "$hash" "$tmp" | sha256sum --check -
+          unzip -tq "$tmp"
+          echo "Extension bytes: $(stat -c %s "$tmp")"
       - run: npm run test:seo
       - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright
       - run: node tests/sela-layout.mjs
