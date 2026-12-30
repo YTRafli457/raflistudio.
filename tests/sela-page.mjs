@@ -9,6 +9,8 @@ assert.equal(html.split('class="tagline"').length,2)
 const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])
 assert.equal(new Set(ids).size,ids.length)
 assert(!html.includes('count-note'))
+assert(!html.includes('${'))
+assert(html.includes('Unduh file EXE versi 1.1.0.'))
 for(const [,id] of html.matchAll(/href="#([^"]+)"/g))assert(ids.includes(id),id)
 for(const [,file] of html.matchAll(/(?:href|src)="(\/[^"]+)"/g))assert(fs.existsSync('public'+file.split('?')[0]),file)
 assert.equal(html.split('href="https://trakteer.id/rafli_firdaus11"').length-1,2)
@@ -118,7 +120,7 @@ for(const language of ['en','id']){
  assert(site.nodes.version.textContent.includes(r3Tag))
 }
 assert(html.includes('SELA Lyrics otomatis mencari lirik di LRCLIB.'))
-assert(html.includes('/blob/v1.0.1/SIGNING.md'))
+assert(html.includes('/blob/v1.1.0/SIGNING.md'))
 console.log('Both download buttons, language variants, checksum exclusion and R3 release summary OK')
 
 const beta=release('v0.5.3-beta','2026-12-26T15:30:00Z','exe',2)
@@ -164,24 +166,24 @@ blocked.onclick()
 assert(blocked.message.hidden)
 console.log('Official stable EXE, both welcome messages, installation and release links, real totals and disabled downloads passed')
 
-const rev=release('v1.0.1','2026-12-27T13:00:00Z','exe',9)
-const revFile='SELA-Lyrics-1.0.1-x64-Setup.exe'
+const rev=release('v1.1.0','2026-12-30T19:00:00Z','exe',9)
+const revFile='SELA-Lyrics-1.1.0-x64-Setup.exe'
 const revURL=base+rev.tag_name+'/'+revFile
 Object.assign(rev.assets[0],{name:revFile,browser_download_url:revURL})
 const oldBuild=release('v1.0.0-r2','2026-12-27T12:00:00Z','exe',16,{body:'Internal revision R2'})
 const revised=(await query([official,oldBuild,rev,beta])).value
 assert(!/\br2\b/i.test(html+JSON.stringify(revised.history)))
-assert(html.includes('1.0.1')&&!html.includes('100-r2'))
+assert(html.includes('1.1.0')&&!html.includes('100-r2'))
 assert.equal(revised.count,1027)
-assert.equal(revised.tag,'v1.0.1')
+assert.equal(revised.tag,'v1.1.0')
 assert.equal(revised.exe,revURL)
 assert.equal(html.split('href="'+revURL+'"').length,3)
 assert(!custom.includes(revURL))
 for(const lang of ['id','en']){
- for(const record of [revised,ready,{...ready,tag:oldBuild.tag_name,history:[{tag:oldBuild.tag_name,notes:oldBuild.body}]}]){
+ for(const record of [revised,ready,{...ready,tag:'v1.0.1'},{...ready,tag:oldBuild.tag_name,history:[{tag:oldBuild.tag_name,notes:oldBuild.body}]}]){
   const {groups,nodes}=client(record,true,lang,false,revURL)
   assert(groups['.download'].every(a=>a.href===revURL))
-  assert(nodes.version.textContent.includes('1.0.1'))
+  assert(nodes.version.textContent.includes('1.1.0'))
   assert(!nodes.version.textContent.includes('false'))
   assert(!nodes.history.children.some(x=>/\br2\b/i.test(x.textContent)))
  }
@@ -191,9 +193,9 @@ for(let i=0;i<5;i++){
  assert(html.includes('for="face-'+i+'"'))
  assert(ids.includes('face-note-'+i))
 }
-for(const t of ['22.00–04.59','10 pm to 5 am','Suasana logo','Logo mood','FITUR UNGGULAN','Vocal Echo','Smart Mix','Hanya visualizer','Pemutar & poster','Galau','Gembira','Teriak','Tidur','Hai','Pembaruan','1.0.1'])assert(html.includes(t),t)
-console.log('Verified both 1.0.1 links with stale and current API results and all five expressions')
-assert(!/presetGuide|presetHelp|Export a preset|Cara ekspor preset|Ekspor sekarang|Export current|Impor JSON|Import JSON|1\.0\.2|SELA Capture|Watermark|Ⅱ/.test(html))
+for(const t of ['22.00–04.59','10 pm to 5 am','Suasana logo','Logo mood','FITUR UNGGULAN','Vocal Echo','Smart Mix','Hanya visualizer','Pemutar & poster','Galau','Gembira','Teriak','Tidur','Hai','Pembaruan','1.1.0'])assert(html.includes(t),t)
+console.log('Verified both 1.1.0 links with stale and current API results and all five expressions')
+assert(!/presetGuide|presetHelp|Export a preset|Cara ekspor preset|Ekspor sekarang|Export current|Impor JSON|Import JSON|1\.0\.2|Ⅱ/.test(html))
 assert.equal((html.match(/name="feature"/g)||[]).length,6)
 for(const key of ['sync','type','theme','mix','audio','player']){
  assert(ids.includes('show-'+key)&&ids.includes('tour-'+key)&&ids.includes('title-'+key))
@@ -242,7 +244,7 @@ for(const published of [false,true]){
    assert(!page.includes(product))
   }
  }
- assert.equal(page.includes('"downloadUrl":"'+product+'"'),published)
+ assert.equal(page.includes('"installUrl":"'+product+'"'),published)
  const paused=selaPage({selaDownloads:false},escape,published)
  assert(!paused.includes(product)&&!paused.includes(revURL)&&!paused.includes('downloadOptions'))
 }
@@ -257,3 +259,19 @@ for(const lang of ['id','en']){
  const result=client({...value,storeInstalls:5},true,lang)
  for(const counter of result.groups['.counter'])assert.equal(counter.textContent,lang==='id'?'17 unduhan & instalasi':'17 downloads & installs')
 }
+
+for(const feature of ['SELA Capture','9:16','1:1','Tidal','Bloom','Scarlet','Encore','19 efek lirik','19 lyric effects','Android Alpha','Pemutar web','kunci sementara','2.89 MiB'])assert(html.includes(feature),feature)
+assert(!html.includes('Android is a future idea'))
+assert.equal((html.match(/href="#android"/g)||[]).length,2)
+for(const variant of ['Android','Player']){
+ const apk=base+'android-v0.7.0-alpha/SELA-Lyrics-'+variant+'-0.7.0-Alpha.apk'
+ assert.equal(html.split('href="'+apk+'"').length,2)
+ assert(!custom.includes(apk))
+}
+assert(!custom.includes('releases/download/'))
+const mob=release('android-v0.7.0-alpha','2026-12-31','apk',12,{prerelease:true})
+const combined=(await query([mob,rev])).value
+assert.equal(combined.count,9)
+assert.equal(combined.tag,'v1.1.0')
+assert.equal(combined.history.length,1)
+console.log('Verified Windows 1.1.0, web player and separate Alpha APKs. Windows totals exclude test APKs.')

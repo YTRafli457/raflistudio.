@@ -18,8 +18,11 @@
  const safe=url=>typeof url==='string'&&/^https:\/\/github\.com\/YTRafli457\/SELA-Lyrics\/releases\/download\/[\w.-]+\/[\w.%+-]+\.(?:exe|msi)$/i.test(url)
  function releases(){
   // Keep the verified installer reachable while fetching download totals.
-  const pinned=safe(form.stable)&&(!data||/^v?(?:0\.|1\.0\.0(?:$|-))/.test(data.tag))
+  const pinned=safe(form.stable)
   const url=pinned?form.stable:data?.exe
+  const matches=!pinned||data?.exe===url
+  const version=pinned?(form.version||url.split('/').at(-2).replace(/^v/,'')):data?.tag
+  const bytes=pinned?Number(form.bytes)||(matches?data?.size:0):data?.size
   const enabled=allowed&&safe(url)
   const label=enabled?(form.label||t('Download EXE · GitHub','Unduh EXE · GitHub'))+' ↓':
    !allowed?t('Downloads paused','Unduhan dijeda'):failure?t('Release unavailable','Rilis tidak terjangkau'):
@@ -35,7 +38,7 @@
   if(!msi.hidden)msi.href=data.msi
   else msi.removeAttribute('href')
   by('releases').hidden=!allowed
-  by('version').textContent=enabled?[pinned||data.tag==='v1.0.1'?'1.0.1':data.tag,'Windows x64',!pinned&&date(data?.date),!pinned&&data?.size?(data.size/1048576).toFixed(1)+' MiB':''].filter(Boolean).join('   ·   '):label
+  by('version').textContent=enabled?[version,'Windows x64',matches?date(data?.date):'',bytes?'EXE '+(bytes/1048576).toFixed(2)+' MiB':''].filter(Boolean).join('   ·   '):label
   for(const counter of all('.counter')){
    if(counter.hidden)continue
    const combined=Number.isSafeInteger(data?.storeInstalls)&&data.storeInstalls>=0
