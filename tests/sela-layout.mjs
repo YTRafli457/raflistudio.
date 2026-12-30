@@ -3,7 +3,7 @@ import {mkdirSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {chromium} from 'playwright'
 import {selaPage} from '../lib/sela.js'
-import {windows,android,version,bytes} from '../lib/sela-release.js'
+import {windows,android,version,bytes,youtubeMusic} from '../lib/sela-release.js'
 
 mkdirSync('screens',{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true})
@@ -16,7 +16,7 @@ try{
   const {origin,pathname}=new URL(r.request().url())
   if(origin!=='https://rafli.test')return r.abort()
   if(pathname==='/sela')return r.fulfill({contentType:'text/html; charset=utf-8',body:selaPage({},String)})
-  if(pathname==='/sela/releases')return r.fulfill({json:{public:true,tag:'v1.0.1',exe:windows.replaceAll(version,'1.0.1'),count:23,history:[]}})
+  if(pathname==='/sela/releases')return r.fulfill({json:{public:true,tag:'v1.1.0',exe:windows.replaceAll(version,'1.1.0'),count:23,history:[]}})
   if(!/^\/(sela-assets\/)?[\w.-]+$/.test(pathname))return r.abort()
   return r.fulfill({path:resolve('public',pathname.slice(1))})
  })
@@ -30,7 +30,12 @@ try{
    assert((await page.textContent('#count')).includes('23'))
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow at '+width+' '+lang)
    assert.deepEqual(await page.locator('a.download').evaluateAll(a=>a.map(e=>e.href)),[windows,windows])
-   assert.deepEqual(await page.locator('.androidFiles a').evaluateAll(a=>a.map(e=>e.href)),[android('Player'),android('Android')])
+   assert.deepEqual(await page.locator('.androidFiles a').evaluateAll(a=>a.map(e=>e.href)),[android('Player'),youtubeMusic])
+   const files=await page.locator('.androidFiles').boundingBox()
+   const guide=await page.locator('#android-install').boundingBox()
+   assert(guide&&guide.y>=files.y+files.height)
+   assert.equal(await page.locator('.androidGuide li:visible').count(),3)
+   assert.equal(await page.locator('.androidGuide h3').innerText(),lang==='id'?'Cara pasang di Android':'How to install on Android')
    assert((await page.textContent('#version')).includes((bytes/1048576).toFixed(2)))
    for(const link of await page.locator('.downloadOptions a,.androidFiles a,.quickLinks a').all()){
     const box=await link.boundingBox()

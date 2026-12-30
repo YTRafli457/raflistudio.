@@ -146,7 +146,7 @@ function selaPromo(d){
  const paused=d.selaDownloads===false;
  return `<section class="selaPromo" aria-labelledby="sela-title">
  <h2 id="sela-title"><img src="/sela-assets/mark.svg" width="32" height="32" alt="">SELA Lyrics</h2>
- <p data-en="Follow lyrics from Spotify or local files. Try video presets on Windows and the web, or test SELA for Android.">Ikuti lirik dari Spotify atau file lokal. Coba preset video di Windows dan web, atau jajal versi Android Alpha.</p>
+ <p data-en="Follow lyrics from Spotify or local files. Try video presets on Windows and the web, or use SELA Player with the optional YouTube Music extension on Android.">Ikuti lirik dari Spotify atau file lokal. Coba preset video di Windows dan web, atau coba SELA Player dengan ekstensi YouTube Music di Android.</p>
  ${paused?'<a href="/sela"><span data-en="Explore SELA">Lihat SELA</span> →</a>':
  '<a href="/sela#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download SELA</a>'}
  </section>`

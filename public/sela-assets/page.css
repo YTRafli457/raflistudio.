@@ -412,3 +412,14 @@ footer{flex-wrap:wrap;padding:20px 0}
 .androidFiles small{display:block;margin-top:4px;color:#c5cdd4;font-size:14px;line-height:1.4}
 @media(max-width:880px){.androidPanel{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.androidFiles a{flex-direction:column;align-items:flex-start;gap:10px;padding:16px}}
+
+.androidCopy,.androidFiles a>span,.androidGuide,.androidGuide li{min-width:0;overflow-wrap:anywhere}
+.androidGuide{grid-column:1/-1;border-top:1px solid #b7ebd331;padding-top:24px}
+.androidGuide h3{margin:0;font:700 clamp(22px,2vw,28px)/1.25 Space,system-ui;letter-spacing:-.035em}
+.androidGuide ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px);list-style:none;margin:20px 0;padding:0;counter-reset:step}
+.androidGuide li{position:relative;counter-increment:step;padding-left:38px;color:#d7dce3;font-size:15px;line-height:1.55}
+.androidGuide li::before{position:absolute;top:0;left:0;display:grid;place-items:center;content:counter(step);color:#a3ead3;border:1px solid #a3ead363;border-radius:50%;width:27px;height:27px;font-weight:700}
+.androidGuide strong{display:block;color:#fff;font-size:16px;margin-bottom:5px}
+.androidGuide b{font-weight:500;color:#a3ead3}
+.androidGuide p{margin:0;color:#bfc6d3;font-size:14px;line-height:1.5}
+@media(max-width:1000px){.androidGuide ol{grid-template-columns:minmax(0,1fr)}}

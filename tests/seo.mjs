@@ -35,14 +35,14 @@ try{
  assert(html.includes('<title>'+title+'</title>'))
  for(const marker of ['property="og:title"','name="twitter:title"'])assert(html.includes(marker+' content="'+title+'"'))
  assert(html.includes('rel="canonical" href="'+root+'"'))
- assert(html.includes('SELA Lyrics')&&html.includes('Smart Mix')&&html.includes('SELA Lyrics <br><em>1.1.0</em>'))
+ assert(html.includes('SELA Lyrics')&&html.includes('Smart Mix')&&html.includes('SELA Lyrics <br><em>1.0.2</em>'))
  assert(!/sela-desktop|0\.5\.3 Beta 1|Total unduhan EXE|Public EXE and MSI downloads/.test(html))
  const ld=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph']
  for(const type of ['Organization','WebSite','SoftwareApplication','BreadcrumbList','WebPage'])assert(ld.some(x=>x['@type']===type))
  assert.equal(ld.find(x=>x['@type']==='SoftwareApplication').name,'SELA Lyrics')
- assert.equal(ld.find(x=>x['@type']==='SoftwareApplication').softwareVersion,'1.1.0')
- assert(ld.find(x=>x.operatingSystem==='Android 10+').downloadUrl.endsWith('/android-v0.7.0-alpha'))
- assert(ld.find(x=>x.operatingSystem==='Windows').downloadUrl.endsWith('/SELA-Lyrics-1.1.0-x64-Setup.exe'))
+ assert.equal(ld.find(x=>x['@type']==='SoftwareApplication').softwareVersion,'1.0.2')
+ assert(ld.find(x=>x.operatingSystem==='Android 10+').downloadUrl.endsWith('/android-v0.7.0-alpha/SELA-Lyrics-Player-0.7.0-Alpha.apk'))
+ assert(ld.find(x=>x.operatingSystem==='Windows').downloadUrl.endsWith('/SELA-Lyrics-1.0.2-x64-Setup.exe'))
  assert(ld.find(x=>x.operatingSystem==='Windows').fileSize===String((await import('../lib/sela-release.js')).bytes)+' B')
  const features=ld.find(x=>x['@type']==='SoftwareApplication').featureList
  for(const label of ['Synced lyrics','Vocal Echo','Smart Mix','Visualizer','Multiple displays'])assert(features.includes(label))
