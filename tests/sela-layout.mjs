@@ -44,7 +44,13 @@ try{
    if(lang==='id'&&[390,1440].includes(width)){
     await page.evaluate(()=>window.scrollTo(0,0))
     await page.screenshot({path:'screens/intro-'+width+'.png'})
-    await page.locator('#android').screenshot({path:'screens/android-'+width+'.png'})
+    for(const anchor of ['android','android-install']){
+     const section=page.locator('#'+anchor)
+     await section.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}))
+     const nav=await page.locator('nav').boundingBox()
+     assert((await section.boundingBox()).y>=nav.y+nav.height,anchor+' covered by header')
+     await page.screenshot({path:'screens/'+anchor+'-'+width+'.png'})
+    }
     await page.locator('#whats-new').screenshot({path:'screens/new-'+width+'.png'})
    }
   }
