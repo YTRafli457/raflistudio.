@@ -6,7 +6,7 @@ import {selaPage} from '../lib/sela.js'
 import {windows,android,version,bytes} from '../lib/sela-release.js'
 
 mkdirSync('screens',{recursive:true})
-const browser=await chromium.launch({channel:'msedge',headless:true})
+const browser=await chromium.launch({channel:'chrome',headless:true})
 try{
  const page=await browser.newPage({reducedMotion:'reduce'})
  const errors=[]
