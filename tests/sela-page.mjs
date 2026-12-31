@@ -288,3 +288,24 @@ assert.equal(combined.count,9)
 assert.equal(combined.tag,'v1.0.2')
 assert.equal(combined.history.length,1)
 console.log('Verified Windows 1.0.2, web player and SELA Player and YouTube Music extension. Windows totals exclude test APKs.')
+
+const entries=[
+ {tag:'v1.0.2',date:'2026-12-31',notes:'Release A'},
+ {tag:'v1.0.1',date:'2026-12-27',notes:'Release B'},
+ {tag:'v1.0.0',date:'2026-12-27',notes:''},
+ {tag:'v0.5.1-beta-r3',date:'2026-12-26',notes:'Filtered'}
+]
+const ui=client({history:entries},true,'id')
+for(const language of ['id','en','id']){
+ const blocks=ui.nodes.history.children
+ assert.equal(blocks.length,3)
+ blocks.forEach((block,index)=>{
+  assert.equal(block.children.length,2)
+  const [heading,note]=block.children
+  assert(heading.textContent.startsWith(entries[index].tag+' · '))
+  assert.equal(note.textContent,entries[index].notes||(language==='id'?'Belum ada catatan untuk rilis ini.':'No notes on this release.'))
+ })
+ ui.nodes.lang.onclick()
+}
+assert.equal(client({history:[]}).nodes.history.childElementCount,0)
+console.log('SELA release headings stay paired with their own notes in both languages')
