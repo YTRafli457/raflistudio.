@@ -25,6 +25,24 @@ const get=async(path,status=200)=>{
  assert.equal(res.status,status,path+' returned '+res.status+' '+text.slice(0,70))
  return {text,headers:res.headers}
 }
+function checkFavicons(html,dir){
+ const head=html.split('</head>')[0]
+ const png=dir+'/favicon-96x96.png',ico=dir+'/favicon.ico'
+ assert(head.includes(`rel="icon" type="image/png" sizes="96x96" href="${png}"`))
+ assert(head.includes(`rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48 96x96" href="${ico}"`))
+ const image=readFileSync('public'+png)
+ assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a')
+ assert.deepEqual([image.readUInt32BE(16),image.readUInt32BE(20)],[96,96])
+ const icon=readFileSync('public'+ico)
+ assert.equal(icon.readUInt16LE(0),0) // Reserved
+ assert.equal(icon.readUInt16LE(2),1) // ICO type
+ assert.equal(icon.readUInt16LE(4),4)
+ for(const [i,size] of [16,32,48,96].entries()){
+  const offset=6+16*i
+  assert.deepEqual([icon[offset],icon[offset+1]],[size,size])
+  assert(icon.readUInt32LE(offset+12)+icon.readUInt32LE(offset+8)<=icon.length)
+ }
+}
 try{
  assert.equal(base,'https://rafli.studio')
  assert.equal(root,'https://rafli.studio/sela')
@@ -59,6 +77,13 @@ try{
   assert(text.includes('<h1'),path)
  }
  const {text:home}=await get('/')
+ checkFavicons(home,'')
+ checkFavicons(html,'/sela-assets')
+ state.favicon='/api/media?id='+'a'.repeat(32)+'.png'
+ const {text:custom}=await get('/')
+ assert(custom.includes(`rel="icon" href="${state.favicon}"`))
+ assert(!custom.includes('href="/favicon-96x96.png"'))
+ state.favicon=''
  assert(home.includes('href="/sela"'))
  assert.equal(home.split('href="/sela#download"').length,2)
  assert(home.includes('Download SELA')&&home.includes('Spotify atau file lokal'))

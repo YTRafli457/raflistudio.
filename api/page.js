@@ -5,7 +5,7 @@ import {read,visible,auth,same,clean} from '../lib/core.js';
 import {missingPage} from '../lib/missing.js';
 import {fields,availability} from '../public/model.js';
 import {e,external,cover,medium,object,social,glyph,tile,detail,lightbox,opt} from '../public/view.js';
-import {base,verification,robots,sitemap,graph} from '../lib/seo.js';
+import {base,verification,robots,sitemap,graph,faviconLinks} from '../lib/seo.js';
 const nav=(path,name,page)=>`<a href="${path}" ${page===path?'class="active" aria-current="page"':''}>${name}</a>`;
 const contact=d=>!d.hidden.includes('contact')&&(d.links.length||d.email||d.whatsapp);
 function inquiry(d){
@@ -252,7 +252,8 @@ export default async function handler(req,res){
  if(page==='about')ld.mainEntity={'@type':'Person',name:d.name||d.header,sameAs:d.links.map(a=>a.url)};
  const html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>${e(title)}</title><meta name="description" content="${e(desc)}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><meta property="og:site_name" content="${e(d.brand)}"><meta property="og:title" content="${e(page==='home'&&d.socialTitle||title)}"><meta property="og:description" content="${e(page==='home'&&d.socialDesc||desc)}"><meta property="og:image" content="${e(ld.image)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(title)}"><meta name="twitter:description" content="${e(desc)}"><meta name="twitter:image" content="${e(ld.image)}">
- <link rel="icon" href="${e(d.favicon||'/icon.svg')}"><link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
+ ${d.favicon?`<link rel="icon" href="${e(d.favicon)}">`:faviconLinks()}
+ <link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
  ${verification()}${graph(ld)}
  <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><link rel="stylesheet" href="/portfolio.css"><link rel="stylesheet" href="/experience.css">${d.features?.transitions?'<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root){animation:fadeOut .18s ease both}::view-transition-new(root){animation:fadeIn .28s ease both}main{animation:fadeIn .28s ease both}}</style>':''}${theme(d)}<script type="module" src="/site.js"></script></head>
  <body id="atas" data-playlist="${d.features?.playlist?'yes':'no'}" data-logo="${d.features?.watermark?e(d.brandImage||'/icon.svg'):''}" data-cursor="${d.cursorGlow===false?'off':'on'}">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img style="object-fit:contain" src="${e(d.brandImage||'/icon.svg')}" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
