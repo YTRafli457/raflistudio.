@@ -61,10 +61,12 @@
   history.replaceChildren()
   for(const version of data?.history||[]){
    if(/-r\d+$/i.test(version.tag))continue
-   const text=document.createElement('p'),name=document.createElement('b')
+   const entry=document.createElement('article')
+   const text=document.createElement('p'),name=document.createElement('h4')
    name.textContent=[version.tag,date(version.date)].filter(Boolean).join(' · ')
    text.textContent=version.notes||t('No notes on this release.','Belum ada catatan untuk rilis ini.')
-   history.append(name,text)
+   entry.append(name,text)
+   history.append(entry)
   }
   if(failure&&!data)history.textContent=t('Could not reach GitHub.','GitHub belum dapat dijangkau.')
  }
