@@ -1,4 +1,5 @@
 import {compress} from './public/compress.js'
+import {root as selaUrl} from './lib/domains.js'
 import {editImage,decodeImage} from './public/image-editor.js';
 import {playClick,stopClick} from './public/click.js';
 import {catalog,mark} from './public/tool-icons.js';
@@ -615,7 +616,7 @@ async function loadLibrary(path){
 }
 function selaPanel(){
  return `<div class="pane"><h3>SELA Lyrics</h3>
- <p><a href="/sela" target="_blank" rel="noopener">Lihat halaman SELA Lyrics ↗</a></p>
+ <p><a href="${selaUrl}" target="_blank" rel="noopener">Lihat halaman SELA Lyrics ↗</a></p>
  ${check('selaLive','Publikasikan halaman dan tampilkan di navigasi')}
  ${text('selaTitle','Judul halaman','text',false,'maxlength="90" placeholder="Lirik yang ikut hidup."')}
  ${text('selaIntro','Deskripsi aplikasi','textarea',false,'maxlength="500"')}

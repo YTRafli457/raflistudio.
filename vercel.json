@@ -50,6 +50,9 @@
     }
   ],
   "redirects": [
+    {"source":"/favicon.ico","has":[{"type":"host","value":"sela.rafli.studio"}],"destination":"/sela-assets/favicon.ico","permanent":true},
+    {"source":"/favicon-96x96.png","has":[{"type":"host","value":"sela.rafli.studio"}],"destination":"/sela-assets/favicon-96x96.png","permanent":true},
+    {"source":"/admin","has":[{"type":"host","value":"sela.rafli.studio"}],"destination":"https://rafli.studio/admin","permanent":true},
     {
       "source": "/:path*",
       "has": [{"type":"host","value":"raflistudio.vercel.app"}],
@@ -69,6 +72,7 @@
     }
   ],
   "rewrites": [
+    {"source":"/player","has":[{"type":"host","value":"sela.rafli.studio"}],"destination":"/api/page?route=player"},
     {"source":"/sela","destination":"/api/page?route=sela"},
     {"source":"/sela/releases","destination":"/api/page?route=sela/releases"},
     {"source":"/card","destination":"/api/page?route=card"},

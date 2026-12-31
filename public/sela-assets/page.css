@@ -19,7 +19,8 @@ nav .wrap,footer{min-height:76px;gap:clamp(15px,2.5vw,39px);font-size:14px;color
 .brand,.stagehead b{font:700 30px/1 Space,Arial,sans-serif;letter-spacing:-.07em;gap:.26em;color:white}
 .logo{width:1.03em;height:1.03em}
 .brand .logo{color:var(--purple);animation:live 8s ease-in-out infinite}
-.studio{margin-right:auto;border-left:1px solid var(--line);padding-left:24px;color:var(--muted)}
+.identity{display:flex;align-items:center;gap:inherit;margin-right:auto}
+.studio{border-left:1px solid var(--line);padding:6px 0 6px 24px;color:var(--muted);white-space:nowrap}
 .navcta,#lang,#modes button,#displays button{border:1px solid var(--line);padding:10px 19px;border-radius:100px}
 .navcta{font-weight:bold;color:#151021;background:#faf8ff}
 .navcta:hover,.primary:hover,.support:hover{color:#20102f;transform:translateY(-2px);box-shadow:0 6px 34px #a66eff47;background:#e9dcff}
@@ -143,7 +144,9 @@ footer{justify-content:space-between;border-top:1px solid var(--line)}
 }
 @media(max-width:730px){
  nav .wrap{gap:13px;min-height:64px}
- nav a:not(.navcta,.brand,.featureNav){display:none}
+ nav a:not(.navcta,.brand,.featureNav,.studio){display:none}
+ nav .identity{flex-direction:column;align-items:flex-start;gap:0}
+ nav .studio{border:0;padding:3px 0;font-size:12px;line-height:1.4}
  .brand{margin-right:auto;font-size:27px}
  .navcta{padding:8px 15px;font-size:13px}
  header{padding-top:42px;gap:34px}

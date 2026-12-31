@@ -4,6 +4,7 @@ import {registerHooks} from 'node:module'
 import {createServer} from 'node:http'
 import {readFileSync,existsSync} from 'node:fs'
 import {base,root,verification,sitemap,selaHead} from '../lib/seo.js'
+import {siteReady,playerReady,playerUrl,selaHost,newPage,oldPage} from '../lib/domains.js'
 registerHooks({resolve(id,ctx,next){
  if(id!=='@vercel/blob')return next(id,ctx)
  const mock='export function get(k){return globalThis.testBlob(k)};export function head(){throw Error()};export const put=head'
@@ -14,13 +15,15 @@ const {migrate}=await import('../lib/core.js')
 const state=migrate(JSON.parse(readFileSync('tests/snapshot.json','utf8')))
 globalThis.testBlob=async k=>k==='portfolio/studio-v2.json'?{stream:new Response(JSON.stringify(state)).body,blob:{etag:'test'}}:null
 const server=createServer((req,res)=>{
+ req.headers.host=req.headers['x-test-host']||'rafli.studio'
+ req.query=Object.fromEntries(new URL(req.url,base).searchParams)
  res.status=s=>{res.statusCode=s;return res}
  res.json=v=>res.end(JSON.stringify(v))
  return handler(req,res)
 })
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
-const get=async(path,status=200)=>{
- const res=await fetch('http://127.0.0.1:'+server.address().port+path)
+const get=async(path,status=200,host='rafli.studio')=>{
+ const res=await fetch('http://127.0.0.1:'+server.address().port+path,{headers:{'x-test-host':host},redirect:'manual'})
  const text=await res.text()
  assert.equal(res.status,status,path+' returned '+res.status+' '+text.slice(0,70))
  return {text,headers:res.headers}
@@ -45,17 +48,47 @@ function checkFavicons(html,dir){
 }
 try{
  assert.equal(base,'https://rafli.studio')
- assert.equal(root,'https://rafli.studio/sela')
+ assert.equal(newPage,'https://sela.rafli.studio/')
+ assert.equal(root,siteReady?newPage:oldPage)
+ const dedicated=(path,status=200)=>get(path,status,selaHost)
  const title='SELA Lyrics – Windows, Web & Android Alpha'
- const {text:html,headers}=await get('/sela')
+ const {text:html,headers}=await dedicated('/')
+ assert.equal((await dedicated('/api/page?route=home')).text,html)
+ assert.equal((await dedicated('/sela?utm_source=old',308)).headers.get('location'),newPage+'?utm_source=old')
+ assert.equal((await dedicated('/player',playerReady?308:307)).headers.get('location'),playerUrl)
+ assert.equal((await dedicated('/works',308)).headers.get('location'),base+'/works')
+ assert.equal((await dedicated('/about',308)).headers.get('location'),base+'/about')
+ for(const tag of ['nav','footer']){
+  const part=html.match(new RegExp('<'+tag+'[^>]*>([\\s\\S]*?)</'+tag+'>'))[1]
+  assert(part.includes('href="'+base+'/"')&&part.includes('Rafli Studio'))
+ }
+ assert(html.includes('href="'+playerUrl+'"'))
+ assert(html.includes('property="og:site_name" content="SELA Lyrics"'))
+ assert(html.includes('property="og:url" content="'+newPage+'"'))
+ assert(html.includes('property="og:image" content="'+newPage+'sela-assets/'))
+ assert((await dedicated('/robots.txt')).text.includes('Sitemap: '+newPage+'sitemap.xml'))
+ const productMap=(await dedicated('/sitemap.xml')).text
+ assert(productMap.includes('<loc>'+newPage+'</loc>'))
+ assert.equal(productMap.split('<loc>').length,2)
+ if(siteReady){
+  for(const path of ['/sela','/sela/','/api/page?route=sela']){
+   const link=path+(path.includes('?')?'&':'?')+'utm_campaign=launch&q=1'
+   assert.equal((await get(link,308)).headers.get('location'),newPage+'?utm_campaign=launch&q=1')
+  }
+ }else assert((await get('/sela')).text.includes('rel="canonical" href="'+oldPage+'"'))
  assert(!headers.has('x-robots-tag'))
  assert.equal(html.split('<h1').length,2)
  assert(html.includes('<title>'+title+'</title>'))
  for(const marker of ['property="og:title"','name="twitter:title"'])assert(html.includes(marker+' content="'+title+'"'))
- assert(html.includes('rel="canonical" href="'+root+'"'))
+ assert(html.includes('rel="canonical" href="'+newPage+'"'))
  assert(html.includes('SELA Lyrics')&&html.includes('Smart Mix')&&html.includes('SELA Lyrics <br><em>1.0.2</em>'))
  assert(!/sela-desktop|0\.5\.3 Beta 1|Total unduhan EXE|Public EXE and MSI downloads/.test(html))
  const ld=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph']
+ const appSite=ld.find(x=>x['@type']==='WebSite')
+ assert.equal(appSite.name,'SELA Lyrics')
+ assert.equal(appSite.url,newPage)
+ assert.equal(ld.find(x=>x['@type']==='WebPage').isPartOf['@id'],appSite['@id'])
+ assert.equal(ld.find(x=>x['@type']==='Organization').name,'Rafli Studio')
  for(const type of ['Organization','WebSite','SoftwareApplication','BreadcrumbList','WebPage'])assert(ld.some(x=>x['@type']===type))
  assert.equal(ld.find(x=>x['@type']==='SoftwareApplication').name,'SELA Lyrics')
  assert.equal(ld.find(x=>x['@type']==='SoftwareApplication').softwareVersion,'1.0.2')
@@ -70,7 +103,8 @@ try{
  assert((await get('/robots.txt')).text.includes('Sitemap: '+base+'/sitemap.xml'))
  const {text:xml}=await get('/sitemap.xml')
  const paths=Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g),m=>m[1].slice(base.length))
- assert(paths.includes('/sela')&&!paths.includes('/card')&&!paths.includes('/admin'))
+ assert.equal(paths.includes('/sela'),!siteReady)
+ assert(!paths.includes('/card')&&!paths.includes('/admin')&&!xml.includes(newPage))
  for(const path of paths){
   const {text}=await get(path)
   assert(text.includes('rel="canonical" href="'+base+path+'"'),path)
@@ -84,27 +118,32 @@ try{
  assert(custom.includes(`rel="icon" href="${state.favicon}"`))
  assert(!custom.includes('href="/favicon-96x96.png"'))
  state.favicon=''
- assert(home.includes('href="/sela"'))
- assert.equal(home.split('href="/sela#download"').length,2)
+ assert(home.includes('href="'+root+'"'))
+ const download='href="'+root+'#download"'
+ assert.equal(home.split(download).length,2)
  assert(home.includes('Download SELA')&&home.includes('Spotify atau file lokal'))
  assert(html.includes('id="download"'))
- assert(!(await get('/about')).text.includes('href="/sela#download"'))
+ assert(!(await get('/about')).text.includes(download))
  state.selaDownloads=false
  const {text:paused}=await get('/')
- assert(!paused.includes('href="/sela#download"')&&paused.includes('Lihat SELA'))
+ assert(!paused.includes(download)&&paused.includes('Lihat SELA'))
+ assert(paused.includes('href="'+root+'"'))
  state.selaDownloads=true
  state.cardLive=true
  assert((await get('/sitemap.xml')).text.includes(base+'/card'))
  await get('/card')
  state.selaLive=false
  assert(!(await get('/')).text.includes('selaPromo'))
- await get('/sela',404)
- assert(!(await get('/sitemap.xml')).text.includes(root))
+ await dedicated('/',404)
+ if(!siteReady)await get('/sela',404)
+ assert(!(await get('/sitemap.xml')).text.includes(oldPage))
+ assert(!(await dedicated('/sitemap.xml')).text.includes(newPage))
  state.selaLive=true;state.noIndex=true
- assert.equal((await get('/sela')).headers.get('x-robots-tag'),'noindex')
+ assert.equal((await dedicated('/')).headers.get('x-robots-tag'),'noindex')
+ assert(!(await dedicated('/sitemap.xml')).text.includes('<loc>'))
  assert(!sitemap(state).includes('<loc>'))
  state.noIndex=false;state.maintenance=true
- assert.equal((await get('/sela',503)).headers.get('retry-after'),'3600')
+ assert.equal((await dedicated('/',503)).headers.get('retry-after'),'3600')
  await get('/robots.txt')
  assert.equal(verification({GOOGLE_SITE_VERIFICATION:'<img src=x>'}),'')
  assert(verification({GOOGLE_SITE_VERIFICATION:'a1234',BING_SITE_VERIFICATION:'a1234'}).includes('msvalidate.01'))
