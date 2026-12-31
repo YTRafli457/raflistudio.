@@ -2,6 +2,12 @@
 
 Portofolio Muhammad Rafli Firdaus. Situs publik tersedia di [rafli.studio](https://rafli.studio).
 
+## Situs SELA Lyrics
+
+Rafli Studio dan halaman unduhan SELA memakai proyek Vercel dan data admin yang sama. Server memilih beranda, nama situs, favicon, URL kanonis, robots.txt dan sitemap sesuai nama host. Tautan ke Rafli Studio ada di atas dan bawah halaman produk. Rute `/sela/releases` melayani statistik yang sama di kedua host.
+
+Target migrasi adalah `sela.rafli.studio` dan `play.rafli.studio`. Di `lib/domains.js`, aktifkan `siteReady` dan `playerReady` masing-masing sesudah DNS dan HTTPS tujuan teruji. Sebelum itu, tautan lama tetap tersedia. Saat `siteReady` aktif, permintaan GET dan HEAD ke `rafli.studio/sela` dialihkan permanen ke beranda SELA. URL `/player` pada host SELA mengarah ke pemutar. Jalankan `npm run test:seo` untuk memeriksa kedua situs dan kontrol admin.
+
 ## Berkas dan penyimpanan
 
 - Halaman publik dirender melalui `api/page.js`. Rute dan header diatur di `vercel.json`. Modul tampilan bersama berada di `public/view.js` dan definisi isian di `public/model.js`.

@@ -5,7 +5,8 @@ import {read,visible,auth,same,clean} from '../lib/core.js';
 import {missingPage} from '../lib/missing.js';
 import {fields,availability} from '../public/model.js';
 import {e,external,cover,medium,object,social,glyph,tile,detail,lightbox,opt} from '../public/view.js';
-import {base,verification,robots,sitemap,graph,faviconLinks} from '../lib/seo.js';
+import {base,verification,robots,selaRobots,sitemap,graph,faviconLinks} from '../lib/seo.js';
+import {root,selaHost,newPage,siteReady,playerUrl,playerReady} from '../lib/domains.js';
 const nav=(path,name,page)=>`<a href="${path}" ${page===path?'class="active" aria-current="page"':''}>${name}</a>`;
 const contact=d=>!d.hidden.includes('contact')&&(d.links.length||d.email||d.whatsapp);
 function inquiry(d){
@@ -147,8 +148,8 @@ function selaPromo(d){
  return `<section class="selaPromo" aria-labelledby="sela-title">
  <h2 id="sela-title"><img src="/sela-assets/mark.svg" width="32" height="32" alt="">SELA Lyrics</h2>
  <p data-en="Follow lyrics from Spotify or local files. Try video presets on Windows and the web, or use SELA Player with the optional YouTube Music extension on Android.">Ikuti lirik dari Spotify atau file lokal. Coba preset video di Windows dan web, atau coba SELA Player dengan ekstensi YouTube Music di Android.</p>
- ${paused?'<a href="/sela"><span data-en="Explore SELA">Lihat SELA</span> →</a>':
- '<a href="/sela#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download SELA</a>'}
+ ${paused?`<a href="${root}"><span data-en="Explore SELA">Lihat SELA</span> →</a>`:
+ `<a href="${root}#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download SELA</a>`}
  </section>`
 }
 
@@ -203,9 +204,26 @@ function single(d,w){
 export default async function handler(req,res){
  try{
  res.setHeader('Cache-Control','private, no-store');
- const path=new URL(req.url,'https://local').pathname;
- const page=path==='/api/page'?String(req.query?.route||'home'):path.slice(1)||'home';
- if(page==='robots.txt'){res.setHeader('Content-Type','text/plain; charset=utf-8');return res.end(robots)}
+ const url=new URL(req.url,'https://local');
+ const standalone=req.headers.host?.split(':')[0].toLowerCase()===selaHost;
+ const path=url.pathname.replace(/\/+$/,'')||'/';
+ let page=path==='/api/page'?String(req.query?.route||'home'):path.slice(1)||'home';
+ const redirect=(target,status=308)=>{
+  if(path==='/api/page')url.searchParams.delete('route')
+  res.statusCode=status
+  res.setHeader('Location',target+url.search)
+  res.end()
+ }
+ if(req.method==='GET'||req.method==='HEAD'){
+  if(page==='sela'&&(standalone||siteReady))return redirect(newPage)
+  if(standalone&&page==='player')return redirect(playerUrl,playerReady?308:307)
+  if(standalone&&page==='home')page='sela'
+  else if(standalone&&!['robots.txt','sitemap.xml','sela/releases'].includes(page)){
+   if(['about','works','card','contact.vcf'].includes(page)||/^works\/[a-zA-Z0-9_-]+$/.test(page))return redirect(base+'/'+page)
+   return res.status(404).end()
+  }
+ }
+ if(page==='robots.txt'){res.setHeader('Content-Type','text/plain; charset=utf-8');return res.end(standalone?selaRobots:robots)}
  let d;
  if(req.method==='POST'){
   if(!auth(req)||!same(req))return res.status(403).end();
@@ -233,10 +251,10 @@ export default async function handler(req,res){
  if(page==='sela'||page==='sela/releases'){
   if(d.selaLive===false){res.statusCode=404;res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(missingPage)}
   if(page==='sela/releases')return releaseInfo(req,res,d)
-  res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(selaPage(d,e))
+  res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(selaPage(d,e,undefined,standalone||siteReady))
  }
  if(page==='sitemap.xml'){
-  res.setHeader('Content-Type','application/xml; charset=utf-8');return res.end(sitemap(d))
+  res.setHeader('Content-Type','application/xml; charset=utf-8');return res.end(sitemap(d,standalone))
  }
  const project=d.works.find(w=>page==='works/'+w.id);
  const here=page==='home'?'/':page==='about'?'/about':page==='card'?'/card':'/works';
@@ -257,7 +275,7 @@ export default async function handler(req,res){
  ${verification()}${graph(ld)}
  <script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/extras.css"><link rel="stylesheet" href="/portfolio.css"><link rel="stylesheet" href="/experience.css">${d.features?.transitions?'<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root){animation:fadeOut .18s ease both}::view-transition-new(root){animation:fadeIn .28s ease both}main{animation:fadeIn .28s ease both}}</style>':''}${theme(d)}<script type="module" src="/site.js"></script></head>
  <body id="atas" data-playlist="${d.features?.playlist?'yes':'no'}" data-logo="${d.features?.watermark?e(d.brandImage||'/icon.svg'):''}" data-cursor="${d.cursorGlow===false?'off':'on'}">${page==='home'?intro+surprise(d):''}<a class="skip" href="#main">Ke konten</a><header><div class="wrap bar"><a href="/" class="logo"><img style="object-fit:contain" src="${e(d.brandImage||'/icon.svg')}" alt="" width="35" height="35">${e(d.header)}<span>.</span></a>
- <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${d.selaLive!==false?nav('/sela','SELA Lyrics',here):''}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
+ <nav aria-label="Navigasi utama" id="nav">${nav('/','Home',here)}${nav('/works','Works',here)}${d.selaLive!==false?nav(root,'SELA Lyrics',here):''}${nav('/about','About Me',here)}${contact(d)?'<a href="#kontak">Contact</a>':''}</nav>
  <div class="tools"><button class="language" type="button" aria-label="Switch to English">EN</button>${d.fx.enabled?`<button class="circle" id="sound-fx" data-volume="${d.fx.volume}" data-audio="${e(d.fx.audio)}"  aria-label="Aktifkan efek suara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button>`:''}<button id="mode" class="circle" aria-label="Ganti tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.6 7.6 0 0 0 10 10Z"/></svg></button><button id="hamburger" class="circle" aria-controls="nav" aria-label="Navigasi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
  <main id="main">${page==='card'?card(d):project?single(d,project):page==='about'?about(d)+toolsList(d):page==='works'?works(d):home(d)}</main>${end(d,page==='home')}</body></html>`;
 

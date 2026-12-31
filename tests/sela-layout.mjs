@@ -15,18 +15,25 @@ try{
  await page.route('**/*',r=>{
   const {origin,pathname}=new URL(r.request().url())
   if(origin!=='https://rafli.test')return r.abort()
-  if(pathname==='/sela')return r.fulfill({contentType:'text/html; charset=utf-8',body:selaPage({},String)})
+  if(pathname==='/')return r.fulfill({contentType:'text/html; charset=utf-8',body:selaPage({},String,undefined,true)})
   if(pathname==='/sela/releases')return r.fulfill({json:{public:true,tag:'v1.1.0',exe:windows.replaceAll(version,'1.1.0'),count:23,history:[]}})
   if(!/^\/(sela-assets\/)?[\w.-]+$/.test(pathname))return r.abort()
   return r.fulfill({path:resolve('public',pathname.slice(1))})
  })
- await page.goto('https://rafli.test/sela')
+ await page.goto('https://rafli.test/')
  await page.evaluate(()=>document.fonts.ready)
  for(const [width,height] of [[1440,900],[768,1024],[390,844],[320,660]]){
   await page.setViewportSize({width,height})
   for(const lang of ['en','id']){
    if(await page.getAttribute('html','lang')!==lang)await page.click('#lang')
    assert.equal(await page.getAttribute('html','lang'),lang)
+   for(const selector of ['nav .studio','footer a[href="https://rafli.studio/"]']){
+    const link=page.locator(selector)
+    assert.equal(await link.getAttribute('href'),'https://rafli.studio/')
+    assert(await link.isVisible())
+    const box=await link.boundingBox()
+    assert(box.x>=0&&box.x+box.width<=width+1)
+   }
    assert((await page.textContent('#count')).includes('23'))
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow at '+width+' '+lang)
    assert.deepEqual(await page.locator('a.download').evaluateAll(a=>a.map(e=>e.href)),[windows,windows])
