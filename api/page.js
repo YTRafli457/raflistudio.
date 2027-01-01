@@ -209,7 +209,9 @@ export default async function handler(req,res){
  const path=url.pathname.replace(/\/+$/,'')||'/';
  let page=path==='/api/page'?String(req.query?.route||'home'):path.slice(1)||'home';
  const redirect=(target,status=308)=>{
-  if(path==='/api/page')url.searchParams.delete('route')
+  // Vercel can append rewrite parameters while keeping the public pathname.
+  url.searchParams.delete('route',page)
+  if(standalone&&page==='player')url.searchParams.delete('host',selaHost)
   res.statusCode=status
   res.setHeader('Location',target+url.search)
   res.end()
