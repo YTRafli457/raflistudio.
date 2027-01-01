@@ -56,6 +56,11 @@ try{
  assert.equal((await dedicated('/api/page?route=home')).text,html)
  assert.equal((await dedicated('/sela?utm_source=old',308)).headers.get('location'),newPage+'?utm_source=old')
  assert.equal((await dedicated('/player',playerReady?308:307)).headers.get('location'),playerUrl)
+ for(const path of ['/player?route=player','/api/page?route=player']){
+  const rewritten=path+'&host='+selaHost+'&utm_source=sela&tag=a&tag=b'
+  assert.equal((await dedicated(rewritten,playerReady?308:307)).headers.get('location'),playerUrl+'?utm_source=sela&tag=a&tag=b')
+ }
+ assert.equal((await dedicated('/player?route=guest&host=other&route=player&host='+selaHost,playerReady?308:307)).headers.get('location'),playerUrl+'?route=guest&host=other')
  assert.equal((await dedicated('/works',308)).headers.get('location'),base+'/works')
  assert.equal((await dedicated('/about',308)).headers.get('location'),base+'/about')
  for(const tag of ['nav','footer']){
@@ -71,6 +76,8 @@ try{
  assert(productMap.includes('<loc>'+newPage+'</loc>'))
  assert.equal(productMap.split('<loc>').length,2)
  if(siteReady){
+  assert.equal((await get('/sela?route=sela',308)).headers.get('location'),newPage)
+  assert.equal((await get('/sela?utm_source=studio&route=sela',308)).headers.get('location'),newPage+'?utm_source=studio')
   for(const path of ['/sela','/sela/','/api/page?route=sela']){
    const link=path+(path.includes('?')?'&':'?')+'utm_campaign=launch&q=1'
    assert.equal((await get(link,308)).headers.get('location'),newPage+'?utm_campaign=launch&q=1')
